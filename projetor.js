@@ -355,22 +355,30 @@
   }
 
   function updateAdCarousel() {
-    if (!adOverlay) return;
+    const overlay = adOverlay || document.getElementById('ad-overlay');
+    if (!overlay) return;
+
+    document.body.classList.toggle('ad-mode-active', !!adMode);
+
     if (!adMode) {
-      adOverlay.setAttribute('hidden', '');
-      adOverlay.style.setProperty('display', 'none', 'important');
-      adOverlay.style.setProperty('visibility', 'hidden', 'important');
-      adOverlay.style.setProperty('opacity', '0', 'important');
+      overlay.hidden = true;
+      overlay.setAttribute('hidden', '');
+      overlay.classList.remove('active');
+      overlay.style.setProperty('display', 'none', 'important');
+      overlay.style.setProperty('visibility', 'hidden', 'important');
+      overlay.style.setProperty('opacity', '0', 'important');
       if (adIntervalTimer) { clearInterval(adIntervalTimer); adIntervalTimer = null; }
       lastRenderedSlideIndex = -1;
       return;
     }
 
-    adOverlay.removeAttribute('hidden');
-    adOverlay.style.setProperty('display', 'flex', 'important');
-    adOverlay.style.setProperty('visibility', 'visible', 'important');
-    adOverlay.style.setProperty('opacity', '1', 'important');
-    adOverlay.style.setProperty('z-index', '999999', 'important');
+    overlay.hidden = false;
+    overlay.removeAttribute('hidden');
+    overlay.classList.add('active');
+    overlay.style.setProperty('display', 'flex', 'important');
+    overlay.style.setProperty('visibility', 'visible', 'important');
+    overlay.style.setProperty('opacity', '1', 'important');
+    overlay.style.setProperty('z-index', '999999', 'important');
 
     if (adLastBall) adLastBall.textContent = last != null ? `${letterFor(last)} - ${last}` : '—';
     if (adTotalDrawn) adTotalDrawn.textContent = `${drawn.length}/75`;

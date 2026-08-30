@@ -1468,16 +1468,22 @@ progress::-moz-progress-bar {
   background: #ffffff !important;
   color: #0f172a !important;
   z-index: 999999 !important;
-  display: flex;
+  display: none;
   flex-direction: column;
   padding: 16px 28px;
-  visibility: visible !important;
-  opacity: 1 !important;
   box-sizing: border-box;
   overflow: hidden;
 }
 
-.ad-fullscreen-overlay[hidden] {
+.ad-fullscreen-overlay.active,
+body.ad-mode-active #ad-overlay,
+body.ad-mode-active .ad-fullscreen-overlay {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.ad-fullscreen-overlay[hidden]:not(.active) {
   display: none !important;
   visibility: hidden !important;
   opacity: 0 !important;
