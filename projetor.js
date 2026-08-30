@@ -378,6 +378,14 @@
     overlay.style.setProperty('display', 'flex', 'important');
     overlay.style.setProperty('visibility', 'visible', 'important');
     overlay.style.setProperty('opacity', '1', 'important');
+    overlay.style.setProperty('background', '#0b0f19', 'important');
+    overlay.style.setProperty('color', '#ffffff', 'important');
+    overlay.style.setProperty('position', 'fixed', 'important');
+    overlay.style.setProperty('top', '0', 'important');
+    overlay.style.setProperty('left', '0', 'important');
+    overlay.style.setProperty('inset', '0', 'important');
+    overlay.style.setProperty('width', '100vw', 'important');
+    overlay.style.setProperty('height', '100vh', 'important');
     overlay.style.setProperty('z-index', '999999', 'important');
 
     if (adLastBall) adLastBall.textContent = last != null ? `${letterFor(last)} - ${last}` : '—';

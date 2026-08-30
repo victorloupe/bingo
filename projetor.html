@@ -13,7 +13,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=4.7" />
+  <link rel="stylesheet" href="styles.css?v=4.8" />
 
   <style>
     body { overflow-x: hidden; }
@@ -317,44 +317,46 @@
   </div>
 
   <!-- OVERLAY DE PROPAGANDA / COMERCIAIS FULLSCREEN NO TELÃO -->
-  <div id="ad-overlay" class="ad-fullscreen-overlay" style="display: none;">
-    <div class="ad-header">
+  <div id="ad-overlay" class="ad-fullscreen-overlay" style="display: none; position: fixed !important; top: 0 !important; left: 0 !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; background: #0b0f19 !important; color: #ffffff !important; z-index: 999999 !important; flex-direction: column; padding: 24px 36px; box-sizing: border-box; overflow: hidden;">
+    <div class="ad-header" style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 2px solid rgba(255,255,255,0.15); flex-shrink: 0;">
       <div class="d-flex align-items-center gap-2">
         <i data-lucide="megaphone" class="lucide-lg text-warning"></i>
         <div>
-          <h2 class="m-0 fw-bold fs-4">Nossos Patrocinadores & Apoiadores</h2>
-          <span class="text-muted small">Agradecemos aos parceiros que tornam este evento possível!</span>
+          <h2 class="m-0 fw-bold fs-4" style="color: #ffffff !important;">Nossos Patrocinadores & Apoiadores</h2>
+          <span class="small" style="color: #94a3b8 !important;">Agradecemos aos parceiros que tornam este evento possível!</span>
         </div>
       </div>
       <div class="d-flex align-items-center gap-2">
         <span class="badge bg-warning text-dark px-3 py-2 fw-bold fs-6">INTERVALO COMERCIAL</span>
-        <button id="btn-close-ad-overlay" class="modal-close-btn ms-2" title="Fechar Patrocinadores (Atalho P)">✕</button>
+        <button id="btn-close-ad-overlay" class="modal-close-btn ms-2" style="background:#1e293b; border:1px solid #334155; color:#ffffff;" title="Fechar Patrocinadores (Atalho P)">✕</button>
       </div>
     </div>
 
-    <div class="ad-carousel-container">
-      <div class="ad-slide-card" id="ad-slide-box">
-        <img id="ad-img" src="favicon.svg" class="ad-slide-img" alt="Foto do Patrocinador" />
-        <div id="ad-name" class="ad-slide-name">Supermercado Central</div>
-        <div id="ad-desc" class="ad-slide-desc">O melhor preço e qualidade da região!</div>
+    <div class="ad-carousel-container" style="flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 16px 0; overflow: hidden;">
+      <div class="ad-slide-card" id="ad-slide-box" style="max-width: 880px; width: 100%; background: #1e293b !important; border: 2px solid #334155 !important; border-radius: 24px; padding: 24px 36px; box-shadow: 0 25px 60px rgba(0,0,0,0.7); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-sizing: border-box;">
+        <div style="background: #ffffff; border-radius: 16px; padding: 16px; margin-bottom: 16px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px rgba(0,0,0,0.35);">
+          <img id="ad-img" src="favicon.svg" class="ad-slide-img" alt="Foto do Patrocinador" style="max-height: 180px; max-width: 320px; width: auto; object-fit: contain; margin: 0; background: transparent; box-shadow: none; border-radius: 0;" />
+        </div>
+        <div id="ad-name" class="ad-slide-name" style="font-size: 36px; font-weight: 900; color: #f8fafc !important; margin-bottom: 6px; line-height: 1.15;">Supermercado Central</div>
+        <div id="ad-desc" class="ad-slide-desc" style="font-size: 18px; color: #cbd5e1 !important; font-weight: 600;">O melhor preço e qualidade da região!</div>
       </div>
     </div>
 
     <!-- Banner de Próxima Rodada / Anúncio do Próximo Bingo -->
-    <div id="ad-next-banner" class="ad-next-round-banner">
+    <div id="ad-next-banner" class="ad-next-round-banner" style="background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%) !important; border: 2px solid #60a5fa !important; border-radius: 16px; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; margin-bottom: 8px; box-shadow: 0 8px 24px rgba(37,99,235,0.4); flex-shrink: 0; color: #ffffff !important;">
       <div class="d-flex align-items-center gap-2">
-        <i data-lucide="arrow-right-circle" class="lucide-md text-primary"></i>
+        <i data-lucide="arrow-right-circle" class="lucide-md" style="color: #ffffff !important;"></i>
         <div>
-          <div class="fw-bold fs-6 text-primary" id="ad-next-title">A SEGUIR: Próxima Rodada</div>
-          <div class="small text-muted" id="ad-next-prizes">Aguardando definição dos prêmios...</div>
+          <div class="fw-bold fs-6" id="ad-next-title" style="color: #ffffff !important;">A SEGUIR: Próxima Rodada</div>
+          <div class="small" id="ad-next-prizes" style="color: #bfdbfe !important;">Aguardando definição dos prêmios...</div>
         </div>
       </div>
-      <span class="badge bg-primary px-3 py-2 fw-bold">PREPAREM SUAS CARTELAS!</span>
+      <span class="badge bg-warning text-dark px-3 py-2 fw-bold">PREPAREM SUAS CARTELAS!</span>
     </div>
 
-    <div class="ad-footer-status">
-      <div>Rodada Anterior: <b id="ad-last-round" class="text-dark">Rodada 1</b> &nbsp;•&nbsp; Última pedra: <b id="ad-last-ball" class="text-primary">—</b> &nbsp;•&nbsp; Sorteadas: <b id="ad-total-drawn">0/75</b></div>
-      <div class="text-muted">Aguardando operador para retornar ao sorteio...</div>
+    <div class="ad-footer-status" style="padding-top: 10px; border-top: 1.5px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 0.9rem; color: #94a3b8; flex-wrap: wrap; gap: 8px; flex-shrink: 0;">
+      <div>Rodada Anterior: <b id="ad-last-round" style="color: #f8fafc !important;">Rodada 1</b> &nbsp;•&nbsp; Última pedra: <b id="ad-last-ball" style="color: #38bdf8 !important;">—</b> &nbsp;•&nbsp; Sorteadas: <b id="ad-total-drawn" style="color: #f8fafc !important;">0/75</b></div>
+      <div style="color: #94a3b8 !important;">Aguardando operador para retornar ao sorteio...</div>
     </div>
   </div>
 
@@ -425,8 +427,8 @@
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="supabase-config.js?v=4.7"></script>
-  <script src="sync.js?v=4.7"></script>
-  <script src="projetor.js?v=4.7"></script>
+  <script src="supabase-config.js?v=4.8"></script>
+  <script src="sync.js?v=4.8"></script>
+  <script src="projetor.js?v=4.8"></script>
 </body>
 </html>
