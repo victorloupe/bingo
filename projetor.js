@@ -410,7 +410,8 @@
       }
     }
 
-    renderCurrentSlide();
+    renderCurrentSlide(true);
+    if (window.lucide) lucide.createIcons();
 
     if (!adIntervalTimer) {
       adIntervalTimer = setInterval(() => {

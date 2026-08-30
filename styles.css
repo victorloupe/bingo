@@ -1462,15 +1462,17 @@ progress::-moz-progress-bar {
   left: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
+  inset: 0 !important;
   width: 100vw !important;
   height: 100vh !important;
   background: #ffffff !important;
+  color: #0f172a !important;
   z-index: 999999 !important;
   display: flex;
   flex-direction: column;
   padding: 16px 28px;
-  visibility: visible;
-  opacity: 1;
+  visibility: visible !important;
+  opacity: 1 !important;
   box-sizing: border-box;
   overflow: hidden;
 }
