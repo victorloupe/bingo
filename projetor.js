@@ -329,112 +329,130 @@
 
   // ====== Modo Propaganda / Comercial Slider ======
   function renderCurrentSlide(force = false) {
-    let spList = sponsors;
-    if (!Array.isArray(spList) || spList.length === 0) {
-      try {
-        const localSp = JSON.parse(localStorage.getItem('bingo.sponsors') || '[]');
-        if (Array.isArray(localSp) && localSp.length > 0) spList = localSp;
-      } catch (e) {}
-    }
-    if (!Array.isArray(spList) || spList.length === 0) spList = SAMPLE_SPONSORS;
-    if (!spList.length) return;
-    if (currentAdIndex >= spList.length) currentAdIndex = 0;
-    const cur = spList[currentAdIndex];
-    if (!cur) return;
+    try {
+      let spList = sponsors;
+      if (!Array.isArray(spList) || spList.length === 0) {
+        try {
+          const localSp = JSON.parse(localStorage.getItem('bingo.sponsors') || '[]');
+          if (Array.isArray(localSp) && localSp.length > 0) spList = localSp;
+        } catch (e) {}
+      }
+      if (!Array.isArray(spList) || spList.length === 0) spList = SAMPLE_SPONSORS;
+      if (!spList || !spList.length) return;
+      if (currentAdIndex >= spList.length) currentAdIndex = 0;
+      const cur = spList[currentAdIndex] || SAMPLE_SPONSORS[0];
+      if (!cur) return;
 
-    if (adImg) {
-      adImg.onerror = () => { adImg.src = 'favicon.svg'; };
-      adImg.src = cur.img || 'favicon.svg';
+      const imgEl = adImg || document.getElementById('ad-img');
+      const nameEl = adName || document.getElementById('ad-name');
+      const descEl = adDesc || document.getElementById('ad-desc');
+      const boxEl = adSlideBox || document.getElementById('ad-slide-box');
+
+      if (imgEl) {
+        imgEl.onerror = () => { imgEl.src = 'favicon.svg'; };
+        imgEl.src = cur.img || 'favicon.svg';
+      }
+      if (nameEl) nameEl.textContent = cur.name || 'Patrocinador Oficial';
+      if (descEl) descEl.textContent = cur.desc || 'Apoio aos nossos eventos';
+      if (boxEl) {
+        boxEl.style.opacity = '1';
+      }
+      lastRenderedSlideIndex = currentAdIndex;
+    } catch (err) {
+      console.warn('[BingoProjetor] Erro ao renderizar slide de propaganda:', err);
     }
-    if (adName) adName.textContent = cur.name || 'Patrocinador Oficial';
-    if (adDesc) adDesc.textContent = cur.desc || 'Apoio aos nossos eventos';
-    if (adSlideBox) {
-      adSlideBox.style.opacity = '1';
-    }
-    lastRenderedSlideIndex = currentAdIndex;
   }
 
   function updateAdCarousel() {
-    const overlay = adOverlay || document.getElementById('ad-overlay');
-    if (!overlay) return;
+    try {
+      const overlay = adOverlay || document.getElementById('ad-overlay');
+      if (!overlay) return;
 
-    document.body.classList.toggle('ad-mode-active', !!adMode);
+      document.body.classList.toggle('ad-mode-active', !!adMode);
 
-    if (!adMode) {
-      overlay.hidden = true;
-      overlay.setAttribute('hidden', '');
-      overlay.classList.remove('active');
-      overlay.style.setProperty('display', 'none', 'important');
-      overlay.style.setProperty('visibility', 'hidden', 'important');
-      overlay.style.setProperty('opacity', '0', 'important');
-      if (adIntervalTimer) { clearInterval(adIntervalTimer); adIntervalTimer = null; }
-      lastRenderedSlideIndex = -1;
-      return;
-    }
-
-    overlay.hidden = false;
-    overlay.removeAttribute('hidden');
-    overlay.classList.add('active');
-    overlay.style.setProperty('display', 'flex', 'important');
-    overlay.style.setProperty('visibility', 'visible', 'important');
-    overlay.style.setProperty('opacity', '1', 'important');
-    overlay.style.setProperty('background', '#0b0f19', 'important');
-    overlay.style.setProperty('color', '#ffffff', 'important');
-    overlay.style.setProperty('position', 'fixed', 'important');
-    overlay.style.setProperty('top', '0', 'important');
-    overlay.style.setProperty('left', '0', 'important');
-    overlay.style.setProperty('inset', '0', 'important');
-    overlay.style.setProperty('width', '100vw', 'important');
-    overlay.style.setProperty('height', '100vh', 'important');
-    overlay.style.setProperty('z-index', '999999', 'important');
-
-    if (adLastBall) adLastBall.textContent = last != null ? `${letterFor(last)} - ${last}` : '—';
-    if (adTotalDrawn) adTotalDrawn.textContent = `${drawn.length}/75`;
-    if (adLastRound) adLastRound.textContent = roundName || 'Rodada 1';
-
-    // Banner de Intervalo / Próxima Rodada / Comunicado Personalizado
-    const customNotice = adNotice;
-
-    if (customNotice && (customNotice.title || customNotice.desc) && adNextBanner) {
-      adNextBanner.style.display = 'flex';
-      if (adNextTitle) adNextTitle.innerHTML = esc(customNotice.title || 'COMUNICADO');
-      if (adNextPrizes) adNextPrizes.innerHTML = esc(customNotice.desc || '');
-    } else {
-      let nextItem = nextRound;
-      if (!nextItem && Array.isArray(roundsQueue) && roundsQueue.length > 0) {
-        nextItem = roundsQueue[0];
+      if (!adMode) {
+        overlay.classList.remove('active');
+        overlay.style.setProperty('display', 'none', 'important');
+        overlay.style.setProperty('visibility', 'hidden', 'important');
+        overlay.style.setProperty('opacity', '0', 'important');
+        if (adIntervalTimer) { clearInterval(adIntervalTimer); adIntervalTimer = null; }
+        lastRenderedSlideIndex = -1;
+        return;
       }
 
-      if (nextItem && adNextBanner) {
-        adNextBanner.style.display = 'flex';
-        if (adNextTitle) adNextTitle.innerHTML = `A SEGUIR: <b>${esc(nextItem.name)}</b>`;
-        const p = nextItem.prizes || {};
-        const cheia = p['Cartela Cheia'] ? `Cartela Cheia: <b>${esc(p['Cartela Cheia'])}</b>` : '';
-        const outros = [
-          p['Terno'] ? `Terno: ${esc(p['Terno'])}` : '',
-          p['Quatro Cantos'] ? `4 Cantos: ${esc(p['Quatro Cantos'])}` : '',
-          p['Cinquina'] ? `Cinquina: ${esc(p['Cinquina'])}` : ''
-        ].filter(Boolean).join(' • ');
+      overlay.classList.add('active');
+      overlay.style.setProperty('display', 'flex', 'important');
+      overlay.style.setProperty('visibility', 'visible', 'important');
+      overlay.style.setProperty('opacity', '1', 'important');
+      overlay.style.setProperty('background', '#0b0f19', 'important');
+      overlay.style.setProperty('color', '#ffffff', 'important');
+      overlay.style.setProperty('position', 'fixed', 'important');
+      overlay.style.setProperty('top', '0', 'important');
+      overlay.style.setProperty('left', '0', 'important');
+      overlay.style.setProperty('inset', '0', 'important');
+      overlay.style.setProperty('width', '100vw', 'important');
+      overlay.style.setProperty('height', '100vh', 'important');
+      overlay.style.setProperty('z-index', '999999', 'important');
 
-        if (adNextPrizes) {
-          adNextPrizes.innerHTML = `${cheia}${cheia && outros ? ' &nbsp;|&nbsp; ' : ''}${outros}`;
+      const lastBallEl = adLastBall || document.getElementById('ad-last-ball');
+      const totalDrawnEl = adTotalDrawn || document.getElementById('ad-total-drawn');
+      const lastRoundEl = adLastRound || document.getElementById('ad-last-round');
+      const nextBannerEl = adNextBanner || document.getElementById('ad-next-banner');
+      const nextTitleEl = adNextTitle || document.getElementById('ad-next-title');
+      const nextPrizesEl = adNextPrizes || document.getElementById('ad-next-prizes');
+
+      if (lastBallEl) lastBallEl.textContent = last != null ? `${letterFor(last)} - ${last}` : '—';
+      if (totalDrawnEl) totalDrawnEl.textContent = `${drawn.length}/75`;
+      if (lastRoundEl) lastRoundEl.textContent = roundName || 'Rodada 1';
+
+      // Banner de Intervalo / Próxima Rodada / Comunicado Personalizado
+      const customNotice = adNotice;
+
+      if (customNotice && (customNotice.title || customNotice.desc) && nextBannerEl) {
+        nextBannerEl.style.display = 'flex';
+        if (nextTitleEl) nextTitleEl.innerHTML = esc(customNotice.title || 'COMUNICADO');
+        if (nextPrizesEl) nextPrizesEl.innerHTML = esc(customNotice.desc || '');
+      } else {
+        let nextItem = nextRound;
+        if (!nextItem && Array.isArray(roundsQueue) && roundsQueue.length > 0) {
+          nextItem = roundsQueue[0];
         }
-      } else if (adNextBanner) {
-        adNextBanner.style.display = 'flex';
-        if (adNextTitle) adNextTitle.innerHTML = `A SEGUIR: <b>Próxima Rodada</b>`;
-        if (adNextPrizes) adNextPrizes.innerHTML = `Fiquem atentos para a próxima chamada de pedras!`;
+
+        if (nextItem && nextBannerEl) {
+          nextBannerEl.style.display = 'flex';
+          if (nextTitleEl) nextTitleEl.innerHTML = `A SEGUIR: <b>${esc(nextItem.name)}</b>`;
+          const p = nextItem.prizes || {};
+          const cheia = p['Cartela Cheia'] ? `Cartela Cheia: <b>${esc(p['Cartela Cheia'])}</b>` : '';
+          const outros = [
+            p['Terno'] ? `Terno: ${esc(p['Terno'])}` : '',
+            p['Quatro Cantos'] ? `4 Cantos: ${esc(p['Quatro Cantos'])}` : '',
+            p['Cinquina'] ? `Cinquina: ${esc(p['Cinquina'])}` : ''
+          ].filter(Boolean).join(' • ');
+
+          if (nextPrizesEl) {
+            nextPrizesEl.innerHTML = `${cheia}${cheia && outros ? ' &nbsp;|&nbsp; ' : ''}${outros}`;
+          }
+        } else if (nextBannerEl) {
+          nextBannerEl.style.display = 'flex';
+          if (nextTitleEl) nextTitleEl.innerHTML = `A SEGUIR: <b>Próxima Rodada</b>`;
+          if (nextPrizesEl) nextPrizesEl.innerHTML = `Fiquem atentos para a próxima chamada de pedras!`;
+        }
       }
-    }
 
-    renderCurrentSlide(true);
-    if (window.lucide) lucide.createIcons();
+      renderCurrentSlide(true);
+      if (window.lucide) {
+        try { lucide.createIcons(); } catch(e){}
+      }
 
-    if (!adIntervalTimer) {
-      adIntervalTimer = setInterval(() => {
-        const list = sponsors && sponsors.length ? sponsors : SAMPLE_SPONSORS;
-        currentAdIndex = (currentAdIndex + 1) % list.length;
-        renderCurrentSlide(true);
-      }, 6000);
+      if (!adIntervalTimer) {
+        adIntervalTimer = setInterval(() => {
+          const list = sponsors && sponsors.length ? sponsors : SAMPLE_SPONSORS;
+          currentAdIndex = (currentAdIndex + 1) % list.length;
+          renderCurrentSlide(true);
+        }, 6000);
+      }
+    } catch (err) {
+      console.warn('[BingoProjetor] Erro em updateAdCarousel:', err);
     }
   }
 
