@@ -32,7 +32,6 @@
   let lastPushStateJson = '';
   let lastPushRankingJson = '';
   let lastRemoteState = null; // último estado lido da nuvem (referência para não apagar dados alheios)
-  let broadcastChannel = null;
   let realtimeChannel = null;
 
   // Barramento local nativo do navegador para sincronização ultra-rápida entre abas (<1ms)
@@ -123,6 +122,7 @@
       client = window.supabase.createClient(cfg.url, cfg.anonKey);
       configured = true;
       setStatus(navigator.onLine ? 'online' : 'offline');
+      ensureRealtimeChannel();
       return true;
     } catch (e) {
       console.warn('[BingoSync] Falha ao iniciar Supabase:', e);
@@ -501,16 +501,6 @@
           ts: tsVal
         };
       });
-      
-      if (broadcastChannel) {
-        try {
-          broadcastChannel.send({
-            type: 'broadcast',
-            event: 'ranking_update',
-            payload: rows
-          });
-        } catch (e) {}
-      }
 
       const { error } = await client.rpc('bingo_push_ranking', { p_key: key, p_room: ROOM, p_rows: rows });
       if (error) throw error;
@@ -677,7 +667,60 @@
     return Array.isArray(local) ? local : [];
   }
 
+  const stateSubscribers = [];
+  const rankingSubscribers = [];
+  const remoteChangeSubscribers = [];
+
+  function ensureRealtimeChannel() {
+    if (!client || !configured) return;
+    if (realtimeChannel) return;
+    const chanName = 'bingo-sync-' + ROOM;
+    try {
+      realtimeChannel = client.channel(chanName, { config: { broadcast: { self: false } } });
+      realtimeChannel
+        .on('broadcast', { event: 'state_update' }, (response) => {
+          if (response && response.payload) {
+            lastRemoteState = response.payload;
+            stateSubscribers.forEach((cb) => {
+              try { cb(response.payload); } catch (e) {}
+            });
+          }
+        })
+        .on('broadcast', { event: 'ranking_update' }, (response) => {
+          if (response && response.payload) {
+            rankingSubscribers.forEach((cb) => {
+              try { cb(response.payload); } catch (e) {}
+            });
+          }
+        })
+        .on('broadcast', { event: 'sponsored_trigger' }, (response) => {
+          if (window.BingoSync?._onSponsoredTrigger && response && response.payload) {
+            try { window.BingoSync._onSponsoredTrigger(response.payload); } catch (e) {}
+          }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'bingo_state', filter: `room=eq.${ROOM}` }, handleRemoteChange)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'bingo_ranking', filter: `room=eq.${ROOM}` }, handleRemoteChange)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'bingo_card_batches', filter: `room=eq.${ROOM}` }, handleRemoteChange)
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            setStatus('online');
+          }
+        });
+    } catch (e) {
+      console.warn('[BingoSync] Falha ao conectar Realtime Channel:', e);
+    }
+  }
+
   let remoteCallbackTimer = null;
+  function handleRemoteChange() {
+    if (remoteCallbackTimer) clearTimeout(remoteCallbackTimer);
+    remoteCallbackTimer = setTimeout(() => {
+      remoteChangeSubscribers.forEach((cb) => {
+        try { cb(); } catch (e) {}
+      });
+    }, 50);
+  }
+
   function subscribe(onRemoteChange, onDirectStateChangeRaw, onDirectRankingChange) {
     // Todo estado que chega em tempo real também vira referência do "último
     // estado conhecido da nuvem", para que um envio parcial feito logo em
@@ -688,6 +731,16 @@
           return onDirectStateChangeRaw(payload);
         }
       : onDirectStateChangeRaw;
+
+    if (onRemoteChange && !remoteChangeSubscribers.includes(onRemoteChange)) {
+      remoteChangeSubscribers.push(onRemoteChange);
+    }
+    if (onDirectStateChange && !stateSubscribers.includes(onDirectStateChange)) {
+      stateSubscribers.push(onDirectStateChange);
+    }
+    if (onDirectRankingChange && !rankingSubscribers.includes(onDirectRankingChange)) {
+      rankingSubscribers.push(onDirectRankingChange);
+    }
 
     // 1. Escuta no Barramento Local (comunicação instantânea <1ms entre abas no mesmo PC)
     if (localBus) {
@@ -707,56 +760,15 @@
     }
 
     if (!ready()) return;
-
-    const handleRemoteChange = () => {
-      if (remoteCallbackTimer) clearTimeout(remoteCallbackTimer);
-      remoteCallbackTimer = setTimeout(() => {
-        if (onRemoteChange) onRemoteChange();
-      }, 50);
-    };
-
-    // 2. Escuta no Supabase Realtime (comunicação em rede entre aparelhos diferentes)
-    try {
-      if (realtimeChannel) {
-        try { client.removeChannel(realtimeChannel); } catch (e) {}
-      }
-      const chanName = 'bingo-sync-' + ROOM + '-' + Math.random().toString(36).slice(2, 7);
-      realtimeChannel = client.channel(chanName, { config: { broadcast: { self: false } } });
-      realtimeChannel
-        .on('broadcast', { event: 'state_update' }, (response) => {
-          if (onDirectStateChange && response.payload) {
-            onDirectStateChange(response.payload);
-          } else if (onRemoteChange) {
-            onRemoteChange();
-          }
-        })
-        .on('broadcast', { event: 'ranking_update' }, (response) => {
-          if (onDirectRankingChange && response.payload) {
-            onDirectRankingChange(response.payload);
-          } else if (onRemoteChange) {
-            onRemoteChange();
-          }
-        })
-        .on('broadcast', { event: 'sponsored_trigger' }, (response) => {
-          if (window.BingoSync?._onSponsoredTrigger && response.payload) {
-            window.BingoSync._onSponsoredTrigger(response.payload);
-          }
-        })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'bingo_state', filter: `room=eq.${ROOM}` }, handleRemoteChange)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'bingo_ranking', filter: `room=eq.${ROOM}` }, handleRemoteChange)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'bingo_card_batches', filter: `room=eq.${ROOM}` }, handleRemoteChange)
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            setStatus('online');
-          }
-        });
-    } catch(e) {}
-
-    // Polling de fallback a cada 1.5s
-    setInterval(() => {
-      if (onRemoteChange) onRemoteChange();
-    }, 1500);
+    ensureRealtimeChannel();
   }
+
+  // Polling de fallback a cada 1.5s
+  setInterval(() => {
+    remoteChangeSubscribers.forEach((cb) => {
+      try { cb(); } catch (e) {}
+    });
+  }, 1500);
 
   window.addEventListener('online', () => setStatus(configured ? 'online' : 'disabled'));
   window.addEventListener('offline', () => setStatus('offline'));
