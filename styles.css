@@ -1456,6 +1456,11 @@ progress::-moz-progress-bar {
 }
 
 /* OVERLAY DE PROPAGANDA / COMERCIAIS NO TELÃO */
+body.ad-mode-active .projector-shell {
+  display: none !important;
+  visibility: hidden !important;
+}
+
 .ad-fullscreen-overlay {
   position: fixed !important;
   top: 0 !important;
