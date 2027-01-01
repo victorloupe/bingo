@@ -1214,7 +1214,7 @@
   // nuvem as outras rodadas da noite. Por isso guarda aqui o que veio de lá.
   function storeRemoteContext(remoteState) {
     try {
-      if (Array.isArray(remoteState.roundsList) && remoteState.roundsList.length) {
+      if (Array.isArray(remoteState.roundsList)) {
         storeIfChanged('bingo.roundsList', remoteState.roundsList);
         if (remoteState.activeRoundId) storeIfChanged('bingo.activeRoundId', remoteState.activeRoundId);
       }

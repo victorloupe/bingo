@@ -302,13 +302,18 @@
 
     // RoundsList: preserva lista de rodadas
     let roundsListVal = (Array.isArray(state.roundsList) && state.roundsList.length > 0) ? state.roundsList : null;
+    // Lista vazia costuma ser só um aparelho que ainda não carregou os dados, por
+    // isso é ignorada — exceto quando o operador excluiu o último bingo
+    // (clearRounds). Fora isso, a nuvem vale mais que a cópia local antiga, que
+    // poderia ressuscitar um bingo já excluído em outro aparelho.
+    if (state.clearRounds) roundsListVal = [];
+    if (!roundsListVal && Array.isArray(remote.roundsList)) roundsListVal = remote.roundsList;
     if (!roundsListVal) {
       try {
         const localRounds = JSON.parse(localStorage.getItem('bingo.roundsList') || 'null');
         if (Array.isArray(localRounds) && localRounds.length > 0) roundsListVal = localRounds;
       } catch (e) {}
     }
-    if (!roundsListVal && Array.isArray(remote.roundsList) && remote.roundsList.length > 0) roundsListVal = remote.roundsList;
 
     // RoundsQueue: preserva fila de rodadas
     let roundsQueueVal = (Array.isArray(state.roundsQueue) && state.roundsQueue.length > 0) ? state.roundsQueue : null;
@@ -446,6 +451,7 @@
         p_ad_notice: payload.ad_notice
       });
       if (error) throw error;
+      lastRemoteState = broadcastPayload;
       setStatus('online');
     } catch (e) {
       setStatus('error', e.message || e);

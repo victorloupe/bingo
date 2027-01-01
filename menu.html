@@ -11,7 +11,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=5.0" />
+  <link rel="stylesheet" href="styles.css?v=5.1" />
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
@@ -99,7 +99,7 @@
       font-weight: 800;
     }
   </style>
-  <link rel="stylesheet" href="mobile.css?v=5.0" />
+  <link rel="stylesheet" href="mobile.css?v=5.1" />
 </head>
 <body>
   <div class="menu-container">
@@ -528,10 +528,10 @@
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-  <script src="supabase-config.js?v=5.0"></script>
-  <script src="operator-key.js?v=5.0"></script>
-  <script src="dialog.js?v=5.0"></script>
-  <script src="sync.js?v=5.0"></script>
+  <script src="supabase-config.js?v=5.1"></script>
+  <script src="operator-key.js?v=5.1"></script>
+  <script src="dialog.js?v=5.1"></script>
+  <script src="sync.js?v=5.1"></script>
 
   <script>
     const DEFAULT_PRIZES = {
@@ -862,15 +862,35 @@
 
       if (!ok) return;
 
-      const newList = list.filter((r) => r.id !== roundId);
+      // Relê a lista: a sincronização pode tê-la atualizado com o aviso aberto
+      const newList = loadRoundsList().filter((r) => r.id !== roundId);
+
+      if (!newList.length) {
+        // Era o último bingo: zera também o sorteio, senão as pedras e os
+        // ganhadores do bingo excluído continuariam no Telão.
+        const emptyState = {
+          clearRounds: true, roundsList: [], activeRoundId: 'round_1', roundName: 'Rodada 1',
+          drawn: [], last: null, gameOver: false, firstTs: null, lastTs: null,
+          adMode: getAdMode(), conferenceMode: false
+        };
+        localStorage.setItem('bingo.roundsList', '[]');
+        localStorage.setItem('bingo.ranking', '[]');
+        localStorage.removeItem('bingo.activeRoundId');
+        const { clearRounds, ...savedState } = emptyState;
+        localStorage.setItem('bingo.state', JSON.stringify(savedState));
+        renderScheduleList();
+        if (window.BingoSync) {
+          await BingoSync.pushState(emptyState);
+          await BingoSync.pushRanking([]);
+        }
+        BingoDialog.toast(`"${target.name}" foi excluído.`, 'info');
+        return;
+      }
+
       saveRoundsList(newList);
 
       if (loadActiveRoundId() === roundId) {
-        if (newList.length > 0) {
-          await activateRound(newList[0].id);
-        } else {
-          localStorage.removeItem('bingo.activeRoundId');
-        }
+        await activateRound(newList[0].id);
       }
       renderScheduleList();
       BingoDialog.toast(`"${target.name}" foi excluído.`, 'info');
