@@ -217,6 +217,33 @@
     return next;
   }
 
+  // Patrocinadores de demonstração das versões antigas, que ficaram gravados nos
+  // aparelhos e na nuvem. Só sai o que está idêntico ao original: se o operador
+  // mudou nome, frase, foto ou pedra, passou a ser um patrocinador dele.
+  const OLD_SAMPLE_SPONSORS = [
+    ['Hidro G - Bombas Submersas', 'Qualidade, tradição e assistência técnica especializada.', 'photo-1581092160607-ee22621dd758', 50],
+    ['Supermercado Bom Preço', 'Orgulho em apoiar a nossa comunidade!', 'photo-1578916171728-46686eac8d58', null],
+    ['Posto Alvorada', 'Combustível de qualidade e troca de óleo garantida.', 'photo-1545454675-3531b543be5d', null],
+    ['Padaria & Confeitaria Estrela', 'Pães quentinhos e bolos especiais todos os dias!', 'photo-1509440159596-0249088772ff', null]
+  ];
+
+  function withoutSamples(list) {
+    return (Array.isArray(list) ? list : []).filter((sp) => sp && !OLD_SAMPLE_SPONSORS.some(([name, desc, photo, stone]) =>
+      sp.name === name && sp.desc === desc && String(sp.img || '').includes(photo) && (sp.stoneNum ?? null) === stone));
+  }
+
+  // Limpa a cópia deste aparelho antes de qualquer tela ler a lista
+  ['bingo.sponsors', 'bingo.state'].forEach((key) => {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || 'null');
+      const list = key === 'bingo.state' ? value && value.sponsors : value;
+      if (!Array.isArray(list)) return;
+      const clean = withoutSamples(list);
+      if (clean.length === list.length) return;
+      localStorage.setItem(key, JSON.stringify(key === 'bingo.state' ? Object.assign(value, { sponsors: clean }) : clean));
+    } catch (e) {}
+  });
+
   let pushTimer = null;
   function pushState(state, immediate = true, force = false) {
     if (pushTimer) clearTimeout(pushTimer);
@@ -290,15 +317,17 @@
     const telaoConfig = latestTelaoConfig(remote.telaoConfig);
     if (telaoConfig) adNoticeObj._telao = telaoConfig;
 
-    // Sponsors: preserva patrocinadores salvos caso state não passe explicitamente
-    let sponsorsList = (Array.isArray(state.sponsors) && state.sponsors.length > 0) ? state.sponsors : null;
-    if (!sponsorsList) {
-      try {
-        const localSp = JSON.parse(localStorage.getItem('bingo.sponsors') || 'null');
-        if (Array.isArray(localSp) && localSp.length > 0) sponsorsList = localSp;
-      } catch (e) {}
+    // Sponsors: lista vazia pode ser só um aparelho que ainda não carregou os
+    // dados, então vale a da nuvem — exceto quando o operador apagou o último
+    // patrocinador (clearSponsors).
+    let sponsorsList = withoutSamples(state.sponsors);
+    if (!sponsorsList.length && !state.clearSponsors) {
+      if (Array.isArray(remote.sponsors)) {
+        sponsorsList = withoutSamples(remote.sponsors);
+      } else {
+        try { sponsorsList = withoutSamples(JSON.parse(localStorage.getItem('bingo.sponsors') || '[]')); } catch (e) {}
+      }
     }
-    if (!sponsorsList && Array.isArray(remote.sponsors) && remote.sponsors.length > 0) sponsorsList = remote.sponsors;
 
     // RoundsList: preserva lista de rodadas
     let roundsListVal = (Array.isArray(state.roundsList) && state.roundsList.length > 0) ? state.roundsList : null;
@@ -367,7 +396,7 @@
       first_ts: state.firstTs ?? null,
       last_ts: state.lastTs ?? null,
       prizes: prizesVal || {},
-      sponsors: sponsorsList || [],
+      sponsors: sponsorsList,
       ad_mode: isAd,
       ad_notice: adNoticeObj
     };
@@ -647,7 +676,7 @@
         firstTs: data.first_ts,
         lastTs: data.last_ts,
         prizes: data.prizes || {},
-        sponsors: Array.isArray(data.sponsors) ? data.sponsors : [],
+        sponsors: withoutSamples(data.sponsors),
         adMode: adModeVal,
         ad_mode: adModeVal,
         adNotice: cleanNotice,
@@ -705,6 +734,7 @@
       realtimeChannel
         .on('broadcast', { event: 'state_update' }, (response) => {
           if (response && response.payload) {
+            if (Array.isArray(response.payload.sponsors)) response.payload.sponsors = withoutSamples(response.payload.sponsors);
             lastRemoteState = response.payload;
             stateSubscribers.forEach((cb) => {
               try { cb(response.payload); } catch (e) {}

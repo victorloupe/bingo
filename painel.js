@@ -1240,7 +1240,7 @@
         if (remoteState.activeRoundId) storeIfChanged('bingo.activeRoundId', remoteState.activeRoundId);
       }
       if (Array.isArray(remoteState.roundsQueue) && remoteState.roundsQueue.length) storeIfChanged('bingo.roundsQueue', remoteState.roundsQueue);
-      if (Array.isArray(remoteState.sponsors) && remoteState.sponsors.length) storeIfChanged('bingo.sponsors', remoteState.sponsors);
+      if (Array.isArray(remoteState.sponsors)) storeIfChanged('bingo.sponsors', remoteState.sponsors);
       const notice = remoteState.adNotice;
       if (notice && (notice.title || notice.desc)) {
         const local = JSON.parse(localStorage.getItem('bingo.adNotice') || 'null') || {};

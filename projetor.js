@@ -21,12 +21,6 @@
     'Cartela Cheia': ''
   };
 
-  const SAMPLE_SPONSORS = [
-    { id: '1', name: 'Supermercado Bom Preço', desc: 'Orgulho em apoiar a nossa comunidade!', img: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=800&auto=format&fit=crop&q=80' },
-    { id: '2', name: 'Posto Alvorada', desc: 'Combustível de qualidade e troca de óleo garantida.', img: 'https://images.unsplash.com/photo-1545454675-3531b543be5d?w=800&auto=format&fit=crop&q=80' },
-    { id: '3', name: 'Padaria & Confeitaria Estrela', desc: 'Pães quentinhos e bolos especiais todos os dias!', img: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800&auto=format&fit=crop&q=80' }
-  ];
-
   const ICONS = {
     trophy: `<svg class="lucide lucide-trophy lucide-sm text-success" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.45.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
     gift: `<svg class="lucide lucide-gift lucide-sm text-primary" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle;"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>`,
@@ -52,7 +46,7 @@
   let gameOver = false;
   let roundName = 'Rodada 1';
   let prizes = Object.assign({}, DEFAULT_PRIZES);
-  let sponsors = SAMPLE_SPONSORS;
+  let sponsors = [];
   let adMode = false;
   let conferenceMode = false;
   let previousConferenceMode = false;
@@ -452,16 +446,13 @@
   function renderCurrentSlide(force = false) {
     try {
       let spList = sponsors;
-      if (!Array.isArray(spList) || spList.length === 0) {
-        try {
-          const localSp = JSON.parse(localStorage.getItem('bingo.sponsors') || '[]');
-          if (Array.isArray(localSp) && localSp.length > 0) spList = localSp;
-        } catch (e) {}
-      }
-      if (!Array.isArray(spList) || spList.length === 0) spList = SAMPLE_SPONSORS;
-      if (!spList || !spList.length) return;
+      // Sem patrocinador cadastrado, a tela vira um aviso de intervalo
+      const hasSponsors = Array.isArray(spList) && spList.length > 0;
+      if (!hasSponsors) spList = [{ name: 'Intervalo', desc: 'O sorteio já volta!' }];
+      const head = document.getElementById('ad-head-title');
+      if (head) head.textContent = hasSponsors ? 'Nossos patrocinadores' : 'Bingo 75';
       if (currentAdIndex >= spList.length) currentAdIndex = 0;
-      const cur = spList[currentAdIndex] || SAMPLE_SPONSORS[0];
+      const cur = spList[currentAdIndex];
       if (!cur) return;
 
       const imgEl = adImg || document.getElementById('ad-img');
@@ -478,7 +469,7 @@
       }
       if (nameEl) nameEl.classList.toggle('is-long', String(cur.name || '').length > 22);
       if (nameEl) nameEl.textContent = cur.name || 'Patrocinador Oficial';
-      if (descEl) descEl.textContent = cur.desc || 'Apoio aos nossos eventos';
+      if (descEl) descEl.textContent = cur.desc || '';
       if (boxEl) {
         boxEl.style.opacity = '1';
       }
@@ -564,8 +555,7 @@
 
       if (!adIntervalTimer) {
         adIntervalTimer = setInterval(() => {
-          const list = sponsors && sponsors.length ? sponsors : SAMPLE_SPONSORS;
-          currentAdIndex = (currentAdIndex + 1) % list.length;
+          currentAdIndex = (currentAdIndex + 1) % Math.max(1, sponsors.length);
           renderCurrentSlide(true);
         }, 6000);
       }
@@ -900,7 +890,7 @@
     if (newState.prizes && Object.keys(newState.prizes).length > 0) {
       prizes = Object.assign({}, DEFAULT_PRIZES, newState.prizes);
     }
-    if (Array.isArray(newState.sponsors) && newState.sponsors.length > 0) {
+    if (Array.isArray(newState.sponsors)) {
       const newSpJson = JSON.stringify(newState.sponsors);
       if (newSpJson !== lastSponsorsJson) {
         lastSponsorsJson = newSpJson;
@@ -1181,7 +1171,7 @@
       const localPrizes = JSON.parse(localStorage.getItem('bingo.prizes') || 'null');
       if (localPrizes) prizes = Object.assign({}, DEFAULT_PRIZES, localPrizes);
       const localSponsors = JSON.parse(localStorage.getItem('bingo.sponsors') || 'null');
-      if (Array.isArray(localSponsors) && localSponsors.length > 0) sponsors = localSponsors;
+      if (Array.isArray(localSponsors)) sponsors = localSponsors;
       const localQueue = JSON.parse(localStorage.getItem('bingo.roundsQueue') || 'null');
       if (Array.isArray(localQueue)) roundsQueue = localQueue;
       const localNotice = JSON.parse(localStorage.getItem('bingo.adNotice') || 'null');
