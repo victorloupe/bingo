@@ -62,7 +62,6 @@
   let adIntervalTimer = null;
 
   let soundEnabled = localStorage.getItem('bingo.projector.sound') !== '0';
-  let previousRankingCount = 0;
   let previousDrawnLength = 0;
   let previousLast = null;
   let rankingList = [];
@@ -310,6 +309,64 @@
     ballFullTimer = setTimeout(hideBallFull, BIG_BALL_MS);
   }
   elBallFull?.addEventListener('click', hideBallFull);
+
+  // ====== Ganhador em Tela Cheia ======
+  const WINNER_FULL_MS = 8000;
+  const WINNER_FRESH_MS = 10 * 60 * 1000;
+  const elWinnerFull = document.getElementById('winner-full');
+  const announcedWinners = new Set();
+  let winnerQueue = []; // empate: mostra um de cada vez
+  let winnerOnScreen = null;
+  let winnerFullTimer = null;
+
+  const winnerKey = (w) => `${w.name || w.player}|${w.type}|${new Date(w.ts || 0).getTime()}`;
+
+  // Separa só quem acabou de ganhar. Abrir o telão ou voltar a uma rodada
+  // antiga traz ganhadores já anunciados, que não podem aparecer de novo.
+  function trackWinners(list) {
+    list.slice().sort((a, b) => new Date(a.ts || 0) - new Date(b.ts || 0)).forEach((w) => {
+      const key = winnerKey(w);
+      if (announcedWinners.has(key)) return;
+      announcedWinners.add(key);
+      if (!announceBalls || Date.now() - new Date(w.ts || 0).getTime() > WINNER_FRESH_MS) return;
+      winnerQueue.push(w);
+    });
+    showNextWinner();
+
+    // Marcado por engano e apagado: sai da tela. A espera evita que uma leitura
+    // atrasada da nuvem, ainda sem o nome, esconda um ganhador de verdade.
+    const pending = [winnerOnScreen, ...winnerQueue].filter(Boolean);
+    const isListed = (w) => (rankingList || []).some((x) => winnerKey(x) === winnerKey(w));
+    if (pending.some((w) => !isListed(w))) {
+      setTimeout(() => {
+        winnerQueue = winnerQueue.filter(isListed);
+        if (winnerOnScreen && !isListed(winnerOnScreen)) hideWinnerFull();
+      }, 2000);
+    }
+  }
+
+  function showNextWinner() {
+    if (!elWinnerFull || winnerOnScreen || adMode || !winnerQueue.length) return;
+    const w = winnerOnScreen = winnerQueue.shift();
+    const name = String(w.name || w.player || 'Jogador');
+    const elName = document.getElementById('winner-full-name');
+    hideBallFull();
+    elName.textContent = name;
+    elName.className = 'winner-full-name' + (name.length > 28 ? ' is-long' : name.length > 14 ? ' is-medium' : '');
+    document.getElementById('winner-full-type').textContent = w.type || '';
+    document.getElementById('winner-full-prize').textContent = String(prizes[w.type] || '').trim();
+    elWinnerFull.removeAttribute('hidden');
+    showVictoryCelebration(w);
+    winnerFullTimer = setTimeout(hideWinnerFull, WINNER_FULL_MS);
+  }
+
+  function hideWinnerFull() {
+    clearTimeout(winnerFullTimer);
+    winnerOnScreen = null;
+    elWinnerFull?.setAttribute('hidden', '');
+    showNextWinner();
+  }
+  elWinnerFull?.addEventListener('click', hideWinnerFull);
 
   // ====== Destaque Comemorativo de Pedra Patrocinada ======
   let sponsoredDismissTimer = null;
@@ -659,13 +716,7 @@
     }
     const list = rankingList || [];
 
-    if (list.length > previousRankingCount) {
-      const newest = list[list.length - 1];
-      showVictoryCelebration(newest);
-      previousRankingCount = list.length;
-    } else {
-      previousRankingCount = list.length;
-    }
+    trackWinners(list);
 
     renderPrizes();
 
@@ -760,10 +811,10 @@
 
     if (typeof window.confetti === 'function') {
       try {
-        confetti({ particleCount: 80, spread: 70, origin: { x: 0.2, y: 0.6 } });
-        confetti({ particleCount: 80, spread: 70, origin: { x: 0.8, y: 0.6 } });
+        confetti({ zIndex: 8600, particleCount: 80, spread: 70, origin: { x: 0.2, y: 0.6 } });
+        confetti({ zIndex: 8600, particleCount: 80, spread: 70, origin: { x: 0.8, y: 0.6 } });
         setTimeout(() => {
-          try { confetti({ particleCount: 120, spread: 100, origin: { y: 0.4 } }); } catch (e) {}
+          try { confetti({ zIndex: 8600, particleCount: 120, spread: 100, origin: { y: 0.4 } }); } catch (e) {}
         }, 400);
       } catch (e) {}
     }
@@ -882,7 +933,11 @@
     if (isNewBall) {
       playDrawDing();
       speakBall(letterFor(last), last);
-      if (announceBalls && sameRound && !adMode) showBallFull(last);
+      if (announceBalls && sameRound && !adMode) {
+        winnerQueue = []; // o sorteio seguiu: a pedra nova tem prioridade
+        hideWinnerFull();
+        showBallFull(last);
+      }
     } else if (drawn.length < previousDrawnLength || adMode) {
       hideBallFull(); // pedra desfeita, rodada zerada ou propaganda no ar
     }

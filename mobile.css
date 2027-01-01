@@ -456,3 +456,28 @@
   .painel .mode-controls-pane .btn-winner,
   .painel #btn-undo, .painel #btn-reset, .painel #btn-undo-manual, .painel #btn-reset-manual { flex: 1 1 28%; min-width: 0; height: 44px; padding: 0 4px; }
 }
+
+/* ---------- Telão: ganhador em tela cheia ---------- */
+.winner-full {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 8500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4vmin;
+  background: #facc15;
+  color: #0f172a;
+  text-align: center;
+  line-height: 1.05;
+}
+.winner-full[hidden] { display: none; }
+.winner-full-title { font-size: 9vmin; font-weight: 800; }
+.winner-full-name { max-width: 100%; margin: 4vmin 0 5vmin; font-size: 24vmin; font-weight: 900; letter-spacing: -.03em; overflow-wrap: anywhere; animation: ballFullIn .35s ease-out; }
+.winner-full-name.is-medium { font-size: 17vmin; }
+.winner-full-name.is-long { font-size: 11vmin; }
+.winner-full-type { padding: 1.6vmin 4.5vmin; border-radius: 99px; background: #0f172a; color: #fff; font-size: 7.5vmin; font-weight: 800; }
+.winner-full-prize { max-width: 100%; margin-top: 3vmin; font-size: 7vmin; font-weight: 700; overflow-wrap: anywhere; }
+.winner-full-prize:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .winner-full-name { animation: none; } }
