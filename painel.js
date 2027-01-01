@@ -463,7 +463,7 @@
       } else {
         controlsManual.className = 'mode-controls-pane';
         controlsAuto.className = 'mode-controls-pane is-hidden';
-        setTimeout(() => inpQuick?.focus(), 50);
+        returnFocusToManualInput();
       }
       return;
     }
@@ -484,7 +484,12 @@
     }
   }
 
+  // Em tela de toque o foco automático abriria o teclado por cima da grade a
+  // cada pedra marcada; só mantém o foco se o operador já estava digitando.
+  const isTouchDevice = !!window.matchMedia?.('(pointer: coarse)').matches;
+
   function returnFocusToManualInput() {
+    if (isTouchDevice && document.activeElement !== inpQuick) return;
     if (mode === 'manual' && inpQuick) {
       setTimeout(() => {
         try {
@@ -590,6 +595,15 @@
   }
 
   // ====== Ações de Sorteio ======
+  // Até o primeiro estado da nuvem chegar, este aparelho pode estar com dados
+  // vazios ou antigos — sortear agora apagaria a rodada em andamento.
+  let awaitingFirstSync = false;
+  function blockedByFirstSync() {
+    if (!awaitingFirstSync) return false;
+    window.BingoDialog?.toast('Carregando o sorteio atual… tente de novo em instantes.', 'info');
+    return true;
+  }
+
   function executeDrawNumber(n) {
     if (gameOver) return;
     if (drawn.includes(n)) return;
@@ -607,7 +621,7 @@
   }
 
   function drawOne() {
-    if (gameOver) return;
+    if (gameOver || blockedByFirstSync()) return;
     const left = remaining();
     if (left.length === 0) {
       gameOver = true;
@@ -666,6 +680,7 @@
   }
 
   async function toggleNumber(n) {
+    if (blockedByFirstSync()) return;
     if (drawn.includes(n)) {
       await unmarkNumberWithConfirmation(n);
     } else {
@@ -901,6 +916,7 @@
       elHist.appendChild(span);
     }
     elHist.scrollTop = elHist.scrollHeight;
+    elHist.scrollLeft = elHist.scrollWidth; // no celular o histórico é uma linha só
   }
 
   elHist?.addEventListener('click', (e) => {
@@ -1188,10 +1204,42 @@
   }
 
   // ====== Sincronização Supabase ======
+  function storeIfChanged(key, value) {
+    const str = typeof value === 'string' ? value : JSON.stringify(value);
+    if (localStorage.getItem(key) !== str) localStorage.setItem(key, str);
+  }
+
+  // LS.save() remonta o envio a partir do localStorage. Num aparelho que acabou
+  // de entrar (celular) ele está vazio, e a primeira pedra sorteada apagaria da
+  // nuvem as outras rodadas da noite. Por isso guarda aqui o que veio de lá.
+  function storeRemoteContext(remoteState) {
+    try {
+      if (Array.isArray(remoteState.roundsList) && remoteState.roundsList.length) {
+        storeIfChanged('bingo.roundsList', remoteState.roundsList);
+        if (remoteState.activeRoundId) storeIfChanged('bingo.activeRoundId', remoteState.activeRoundId);
+      }
+      if (Array.isArray(remoteState.roundsQueue) && remoteState.roundsQueue.length) storeIfChanged('bingo.roundsQueue', remoteState.roundsQueue);
+      if (Array.isArray(remoteState.sponsors) && remoteState.sponsors.length) storeIfChanged('bingo.sponsors', remoteState.sponsors);
+      const notice = remoteState.adNotice;
+      if (notice && (notice.title || notice.desc)) {
+        const local = JSON.parse(localStorage.getItem('bingo.adNotice') || 'null') || {};
+        storeIfChanged('bingo.adNotice', Object.assign({}, local, { title: notice.title || '', desc: notice.desc || '' }));
+      }
+      const cfg = remoteState.telaoConfig;
+      const localCfg = JSON.parse(localStorage.getItem('bingo.telaoConfig') || 'null');
+      if (cfg && cfg.ts && (!localCfg || cfg.ts > localCfg.ts)) {
+        storeIfChanged('bingo.telaoConfig', cfg);
+        if (typeof cfg.muted === 'boolean') storeIfChanged('bingo.projector.muted', cfg.muted ? '1' : '0');
+        if (cfg.theme) storeIfChanged('bingo.projector.theme', cfg.theme);
+      }
+    } catch (e) {}
+  }
+
   function applyRemoteState(remoteState, remoteRanking) {
     if (remoteState) {
       const isRecentLocalAction = Date.now() - lastUserActionTs < 3000;
       if (!isRecentLocalAction) {
+        storeRemoteContext(remoteState);
         if (Array.isArray(remoteState.drawn)) drawn = remoteState.drawn;
         if (typeof remoteState.last !== 'undefined') last = remoteState.last;
         if (typeof remoteState.gameOver === 'boolean') gameOver = remoteState.gameOver;
@@ -1251,11 +1299,14 @@
       elSync.innerHTML = '<i data-lucide="cloud" class="lucide-sm text-success"></i> Sincronizado';
     }
 
+    awaitingFirstSync = true;
+    setTimeout(() => { awaitingFirstSync = false; }, 5000); // internet ruim não pode travar o evento
     try {
       const [remoteState, remoteRanking] = await Promise.all([
         BingoSync.pullState(),
         BingoSync.pullRanking()
       ]);
+      awaitingFirstSync = false;
       if (remoteState || remoteRanking) {
         applyRemoteState(remoteState, remoteRanking);
       }
@@ -1285,7 +1336,13 @@
   btnModeManual?.addEventListener('click', () => setMode('manual'));
 
   // Ações de Sorteio
-  btnDraw?.addEventListener('click', drawOne);
+  // Toque duplo sem querer no celular não pode sortear duas pedras
+  let lastDrawTapTs = 0;
+  btnDraw?.addEventListener('click', () => {
+    if (Date.now() - lastDrawTapTs < 700) return;
+    lastDrawTapTs = Date.now();
+    drawOne();
+  });
   btnAuto?.addEventListener('click', toggleAuto);
   document.querySelectorAll('#btn-undo, #btn-undo-manual, .btn-action-undo').forEach((btn) => {
     btn.addEventListener('click', undo);
@@ -1302,6 +1359,8 @@
   });
 
   btnManualMark?.addEventListener('click', markManualInput);
+  // Mantém o teclado aberto para digitar várias pedras seguidas no celular
+  btnManualMark?.addEventListener('mousedown', (e) => e.preventDefault());
   inpQuick?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -1384,6 +1443,7 @@
     const isMuted = localStorage.getItem('bingo.projector.muted') === '1';
     const newMuted = !isMuted;
     localStorage.setItem('bingo.projector.muted', newMuted ? '1' : '0');
+    window.BingoSync?.setTelaoConfig({ muted: newMuted });
     updateAudioModalOutputs();
     LS.save();
     window.BingoDialog?.toast(newMuted ? 'Som do Telão MUTADO' : 'Som do Telão ATIVADO', newMuted ? 'warning' : 'success');
@@ -1402,6 +1462,7 @@
     const curTheme = localStorage.getItem('bingo.projector.theme') || 'light';
     const newTheme = curTheme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('bingo.projector.theme', newTheme);
+    window.BingoSync?.setTelaoConfig({ theme: newTheme });
     updateAudioModalOutputs();
 
     try {
@@ -1411,9 +1472,6 @@
     } catch (e) {}
 
     LS.save();
-    if (window.BingoSync && BingoSync.ready()) {
-      BingoSync.pushState({ projectorTheme: newTheme });
-    }
 
     window.BingoDialog?.toast(`Telão alternado para ${newTheme === 'dark' ? 'Modo Noturno (Escuro)' : 'Modo Claro'}!`, 'success');
   });

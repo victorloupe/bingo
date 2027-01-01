@@ -140,16 +140,22 @@
       masterGain = audioCtx.createGain();
       masterGain.gain.value = 0.9;
       masterGain.connect(audioCtx.destination);
-      if (elUnmuteBanner) elUnmuteBanner.setAttribute('hidden', '');
+      audioCtx.onstatechange = hideBannerIfAudioRunning;
     } catch (e) {}
+  }
+
+  // Só some quando o som foi liberado de verdade: esta função também é chamada
+  // sem clique (pedra patrocinada), e nesse caso o navegador mantém o bloqueio.
+  function hideBannerIfAudioRunning() {
+    if (audioCtx && audioCtx.state === 'running') elUnmuteBanner?.setAttribute('hidden', '');
   }
 
   function unlockAudioOnUserGesture() {
     if (!audioCtx) initAudio();
     if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume();
+      audioCtx.resume().catch(() => {});
     }
-    if (elUnmuteBanner) elUnmuteBanner.setAttribute('hidden', '');
+    hideBannerIfAudioRunning();
   }
 
   function playTone(freq, duration = 0.1, delay = 0, type = 'sine') {
@@ -725,6 +731,17 @@
     updateAdButton();
   }
 
+  let lastTelaoConfigTs = 0;
+  function applyTelaoConfig(cfg) {
+    if (!cfg || !cfg.ts || cfg.ts === lastTelaoConfigTs) return;
+    lastTelaoConfigTs = cfg.ts;
+    if (typeof cfg.muted === 'boolean') {
+      localStorage.setItem('bingo.projector.muted', cfg.muted ? '1' : '0');
+      if (cfg.muted && window.speechSynthesis) speechSynthesis.cancel();
+    }
+    if (cfg.theme) applyProjectorTheme(cfg.theme);
+  }
+
   function handleStateChange(newState) {
     if (!newState) return;
     const newDrawn = Array.isArray(newState.drawn) ? newState.drawn : drawn;
@@ -748,6 +765,9 @@
     if (newState.projectorTheme) {
       applyProjectorTheme(newState.projectorTheme);
     }
+
+    // Som e tema escolhidos no painel de outro aparelho (ex.: celular do operador)
+    applyTelaoConfig(newState.telaoConfig);
 
     // adMode (online + local) - prioriza flag encapsulada no adNotice
     let newAdMode = adMode;
@@ -879,7 +899,12 @@
 
   // ====== Eventos e Controles ======
   document.addEventListener('click', unlockAudioOnUserGesture, { once: true });
-  elUnmuteBanner?.addEventListener('click', unlockAudioOnUserGesture);
+  document.addEventListener('keydown', unlockAudioOnUserGesture, { once: true });
+  elUnmuteBanner?.addEventListener('click', () => {
+    unlockAudioOnUserGesture();
+    elUnmuteBanner.setAttribute('hidden', '');
+    if (!document.fullscreenElement) toggleFull();
+  });
 
   function updateSoundButton() {
     if (soundIcon) soundIcon.innerHTML = soundEnabled ? ICONS.volume2 : ICONS.volumeX;
@@ -932,7 +957,7 @@
   function toggleFull() {
     const el = document.documentElement;
     if (!document.fullscreenElement) {
-      el.requestFullscreen?.();
+      el.requestFullscreen?.()?.catch(() => {});
     } else {
       document.exitFullscreen?.();
     }

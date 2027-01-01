@@ -202,6 +202,21 @@
     }
   }
 
+  // Som/tema do Telão escolhidos no painel. Viajam dentro do ad_notice (jsonb)
+  // para não exigir coluna nova no banco; vale sempre a escolha mais recente.
+  function latestTelaoConfig(...extras) {
+    let local = null;
+    try { local = JSON.parse(localStorage.getItem('bingo.telaoConfig') || 'null'); } catch (e) {}
+    return [local, ...extras].reduce((best, c) => (c && c.ts && (!best || c.ts > best.ts) ? c : best), null);
+  }
+
+  function setTelaoConfig(changes) {
+    const prev = latestTelaoConfig(lastRemoteState && lastRemoteState.telaoConfig) || {};
+    const next = Object.assign({}, prev, changes, { ts: Math.max(Date.now(), (prev.ts || 0) + 1) });
+    try { localStorage.setItem('bingo.telaoConfig', JSON.stringify(next)); } catch (e) {}
+    return next;
+  }
+
   let pushTimer = null;
   function pushState(state, immediate = true, force = false) {
     if (pushTimer) clearTimeout(pushTimer);
@@ -272,6 +287,8 @@
     adNoticeObj._conferenceMode = isConference;
     adNoticeObj._adMode = isAd;
     if (spTriggerVal) adNoticeObj._sponsoredTrigger = spTriggerVal;
+    const telaoConfig = latestTelaoConfig(remote.telaoConfig);
+    if (telaoConfig) adNoticeObj._telao = telaoConfig;
 
     // Sponsors: preserva patrocinadores salvos caso state não passe explicitamente
     let sponsorsList = (Array.isArray(state.sponsors) && state.sponsors.length > 0) ? state.sponsors : null;
@@ -377,7 +394,8 @@
       ad_notice: payload.ad_notice,
       conferenceMode: isConference,
       conference_mode: isConference,
-      sponsoredTrigger: spTriggerVal
+      sponsoredTrigger: spTriggerVal,
+      telaoConfig
     };
 
     // 1. Transmissão instantânea via Barramento Local do Navegador (< 1ms para todas as abas)
@@ -630,7 +648,8 @@
         ad_notice: cleanNotice,
         conferenceMode: confMode,
         conference_mode: confMode,
-        sponsoredTrigger: spTrig
+        sponsoredTrigger: spTrig,
+        telaoConfig: (rawNotice && rawNotice._telao) || null
       };
       lastRemoteState = result;
       return result;
@@ -770,6 +789,12 @@
     });
   }, 1500);
 
+  // Ao voltar para a tela (celular desbloqueado, troca de app) os timers e o
+  // Realtime podem ter ficado congelados: busca o estado atual na hora.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') handleRemoteChange();
+  });
+
   window.addEventListener('online', () => setStatus(configured ? 'online' : 'disabled'));
   window.addEventListener('offline', () => setStatus('offline'));
 
@@ -781,6 +806,6 @@
 
   window.BingoSync = {
     init, ready, pushState, pushRanking, pullState, pullRanking, mergeState, mergeRanking, subscribe,
-    pushCardBatch, deleteCardBatchRemote, pullCardBatches, room, buildRoomUrl, decorateRoomLinks, triggerSponsoredStone
+    pushCardBatch, deleteCardBatchRemote, pullCardBatches, room, buildRoomUrl, decorateRoomLinks, triggerSponsoredStone, setTelaoConfig
   };
 })();

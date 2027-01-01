@@ -13,7 +13,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=4.9" />
+  <link rel="stylesheet" href="styles.css?v=5.0" />
 
   <style>
     .tv-header {
@@ -396,8 +396,9 @@
       font-weight: 900 !important;
     }
   </style>
+  <link rel="stylesheet" href="mobile.css?v=5.0" />
 </head>
-<body>
+<body class="painel">
   <div class="tv-shell">
     <!-- Cabeçalho Principal Compacto em 3 Colunas -->
     <header class="tv-header">
@@ -570,7 +571,7 @@
             <!-- Modo Manual -->
             <div id="controls-manual" class="mode-controls-pane is-hidden">
               <div class="manual-input-group">
-                <input type="number" id="manual-number-input" class="manual-inp" placeholder="1 a 75" min="1" max="75" title="Digite o número (1 a 75) e tecle Enter" />
+                <input type="number" inputmode="numeric" enterkeyhint="done" id="manual-number-input" class="manual-inp" placeholder="1 a 75" min="1" max="75" title="Digite o número (1 a 75) e tecle Enter" />
                 <button type="button" class="btn-tool btn-tool-manual-mark" id="btn-manual-mark" title="Marcar pedra (Enter)">Marcar</button>
               </div>
               <button class="btn-tool btn-action-undo d-inline-flex align-items-center gap-1" id="btn-undo-manual" disabled title="Desfazer (U)">
@@ -1195,12 +1196,13 @@
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="supabase-config.js?v=4.9"></script>
-  <script src="operator-key.js?v=4.9"></script>
-  <script src="dialog.js?v=4.9"></script>
-  <script src="sync.js?v=4.9"></script>
-  <script src="cartelas.js?v=4.9"></script>
-  <script src="pdf-export.js?v=4.9"></script>
-  <script src="painel.js?v=4.9"></script>
+  <script src="supabase-config.js?v=5.0"></script>
+  <script src="operator-key.js?v=5.0"></script>
+  <script src="dialog.js?v=5.0"></script>
+  <script src="sync.js?v=5.0"></script>
+  <script src="cartelas.js?v=5.0"></script>
+  <script src="pdf-export.js?v=5.0"></script>
+  <script src="tela-ativa.js?v=5.0"></script>
+  <script src="painel.js?v=5.0"></script>
 </body>
 </html>
