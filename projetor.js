@@ -658,7 +658,7 @@
       const L = letterFor(last);
       elBigLetter.textContent = L;
       elBigNumber.textContent = last;
-      if (elBallCaption) elBallCaption.textContent = `${L} - ${last}`;
+      if (elBallCaption) elBallCaption.textContent = `${drawn.length} de 75 pedras`;
       if (elBallSphere) {
         elBallSphere.className = 'ball-sphere-compact has-ball letter-' + L;
       }
@@ -686,6 +686,14 @@
       span.textContent = `${L} ${n}`;
       elHistory.appendChild(span);
     });
+    // Na TV não há rolagem: tira as mais antigas que não cabem, para nenhuma
+    // aparecer pela metade. No celular a sequência continua rolando.
+    const extra = elHistory.scrollWidth - elHistory.clientWidth;
+    if (extra > 0 && getComputedStyle(elHistory).overflowX === 'hidden') {
+      const chips = [...elHistory.children];
+      const start = chips[0].offsetLeft;
+      chips.filter((chip) => chip.offsetLeft - start < extra).forEach((chip) => chip.remove());
+    }
     elHistory.scrollLeft = elHistory.scrollWidth;
   }
 
@@ -755,8 +763,8 @@
     if (isConference) {
       elLiveNoticeBar.className = 'live-notice-bar state-conference';
       elNoticeIcon.innerHTML = ICONS.search;
-      elNoticeBadge.textContent = 'CONFERÊNCIA EM ANDAMENTO';
-      elNoticeText.innerHTML = `Mesa de Conferência ativa: Conferindo cartela no momento... Aguarde a validação dos números!`;
+      elNoticeBadge.textContent = 'CONFERÊNCIA';
+      elNoticeText.textContent = 'Conferindo cartela, aguarde!';
       return;
     }
 
@@ -764,13 +772,14 @@
       elLiveNoticeBar.className = 'live-notice-bar state-gameover';
       elNoticeIcon.innerHTML = ICONS.flag;
       elNoticeBadge.textContent = 'ENCERRADO';
-      elNoticeText.innerHTML = `Rodada encerrada com sucesso! Parabéns a todos os ganhadores da noite!`;
+      elNoticeText.textContent = 'Parabéns aos ganhadores!';
       return;
     }
 
     if (drawn.length > 0) {
       const L = last != null ? letterFor(last) : '';
-      elLiveNoticeBar.className = 'live-notice-bar state-idle';
+      // is-drawing: na TV esta barra some, pois a bola já mostra pedra e contagem
+      elLiveNoticeBar.className = 'live-notice-bar state-idle is-drawing';
       elNoticeIcon.innerHTML = ICONS.dices;
       elNoticeBadge.textContent = 'AO VIVO';
       elNoticeText.innerHTML = `Sorteio em andamento • <b>${drawn.length}/75</b> sorteadas (Restam <b>${75 - drawn.length}</b>). Última pedra sorteada: <b>${L} ${last ?? '—'}</b>.`;
@@ -1154,6 +1163,25 @@
   // Inicializa tema salvo
   const savedTheme = localStorage.getItem('bingo.projector.theme') || 'light';
   applyProjectorTheme(savedTheme);
+
+  // Os botões do topo só interessam ao operador: somem depois de alguns segundos
+  // e voltam ao mexer no mouse ou no controle da TV.
+  const CONTROLS_MS = 5000;
+  let controlsTimer = null;
+  let lastPointer = '';
+  function showControls(e) {
+    if (e && e.type === 'mousemove') {
+      // O navegador repete o evento com o ponteiro parado quando a tela muda
+      const pos = `${e.screenX},${e.screenY}`;
+      if (pos === lastPointer) return;
+      lastPointer = pos;
+    }
+    document.body.classList.remove('controls-hidden');
+    clearTimeout(controlsTimer);
+    controlsTimer = setTimeout(() => document.body.classList.add('controls-hidden'), CONTROLS_MS);
+  }
+  ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach((type) => document.addEventListener(type, showControls, { passive: true }));
+  showControls();
 
   // Atalhos
   document.addEventListener('keydown', (e) => {

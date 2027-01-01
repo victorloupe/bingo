@@ -571,3 +571,128 @@
 @media (max-width: 699px) {
   #form-add-sponsor > div:last-child { position: sticky; bottom: calc(-1 * max(16px, env(safe-area-inset-bottom))); margin: 0 -16px; padding: 10px 16px max(16px, env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #e2e8f0; }
 }
+
+/* ============================================================
+   Telão na TV ou projetor: bola grande à esquerda, tabela à direita.
+   Medidas em vmin/vh para caber igual em 960x540 (Fire TV) e Full HD.
+   ============================================================ */
+@media (min-width: 701px) and (min-height: 501px) and (orientation: landscape) {
+  .projector-shell { height: 100vh; height: 100dvh; min-height: 0; max-width: none; gap: 1.1vmin; padding: 1.1vmin 1.6vmin; overflow: hidden; }
+  .projector-shell > * { flex-shrink: 0; }
+
+  /* Topo: só o nome e a rodada; aviso de nuvem aparece apenas se houver problema */
+  .projector-header { flex-wrap: nowrap; padding: 0 0 .6vmin; }
+  .projector-header .app-title { font-size: 4vmin; white-space: nowrap; }
+  .projector-header .badge-round { font-size: 2.9vmin; white-space: nowrap; }
+  .projector-header .badge-sub,
+  .projector-header .stats .chip:not(#chip-sync),
+  .projector-header #chip-sync.sync-online { display: none !important; }
+  .projector-header #chip-sync { display: inline-flex !important; }
+  .controls-hidden .projector-controls { opacity: 0; pointer-events: none; }
+  .controls-hidden { cursor: none; }
+
+  /* Prêmios */
+  .projector-shell .prizes-container { padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; }
+  .projector-shell .prizes-header { display: none; }
+  .projector-shell .prizes-grid { gap: 1.1vmin; }
+  .projector-shell .prizes-grid .prize-card { flex-direction: column; align-items: flex-start; justify-content: center; gap: .3vmin; padding: 1vmin 1.6vmin; }
+  .projector-shell .prizes-grid .p-left { width: 100%; max-width: 100%; }
+  .projector-shell .prizes-grid .p-type { font-size: 2.5vmin; letter-spacing: 0; }
+  .projector-shell .prizes-grid .p-type svg { width: 2.5vmin; height: 2.5vmin; }
+  .projector-shell .prizes-grid .p-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; font-size: 3.6vmin; line-height: 1.12; }
+  .projector-shell .prizes-grid .badge-open { display: none; }
+  .projector-shell .prizes-grid .prize-card.won { background: #dcfce7; border-color: #16a34a; opacity: 1; }
+  .projector-shell .prizes-grid .won .p-type { color: #166534; }
+  .projector-shell .prizes-grid .won .p-name { -webkit-line-clamp: 1; font-size: 2.3vmin; color: #475569; }
+  .projector-shell .prizes-grid .won .p-badge { display: block; width: 100%; max-width: 100%; padding: 0; border: 0; background: none; color: #14532d; font-size: 3.8vmin; line-height: 1.15; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+  .projector-shell .prizes-grid .won .p-badge svg { width: 3.2vmin; height: 3.2vmin; }
+  .projector-shell .prizes-grid.many { gap: .8vmin; }
+  .projector-shell .prizes-grid.many .prize-card { padding: .8vmin 1vmin; }
+  .projector-shell .prizes-grid.many .p-type { font-size: min(2.05vmin, 1.1vw); letter-spacing: -.02em; }
+  .projector-shell .prizes-grid.many .p-type svg { display: none !important; }
+  .projector-shell .prizes-grid.many .p-name { font-size: 2.7vmin; }
+  .projector-shell .prizes-grid.many .won .p-name { font-size: 2vmin; }
+  .projector-shell .prizes-grid.many .won .p-badge { font-size: 2.8vmin; }
+
+  /* Bola à esquerda, na altura toda; sequência e tabela à direita */
+  .projector-main-full { display: grid; flex: 1 1 0; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 1.1vmin; }
+  .projector-top-row { display: contents; }
+  .big-ball-display-row { grid-row: 1 / 3; flex-direction: column; justify-content: center; gap: 1.6vmin; min-height: 0; padding: 1vmin 1.8vmin; }
+  .ball-sphere-compact { --ball: min(25vw, 44vh); }
+  .ball-sphere-compact:not(.has-ball) .b-letter { display: none; }
+  .ball-sphere-compact .ball-inner-circle { width: 82%; height: 82%; }
+  .ball-sphere-compact .b-letter { font-size: calc(var(--ball) * .2); }
+  .ball-sphere-compact .b-number { font-size: calc(var(--ball) * .48); letter-spacing: -.04em; }
+  .ball-meta-compact { align-items: center; text-align: center; }
+  .ball-badge-sub { font-size: 2.3vmin; }
+  .ball-caption-compact { font-size: 3.6vmin; }
+  .tv-history-wrap-expanded { min-width: 0; padding: .9vmin 1.4vmin; }
+  .tv-history-wrap-expanded > div:first-child { margin-bottom: 0 !important; }
+  .tv-history-title { font-size: 1.9vmin; }
+  .history-expanded { gap: .9vmin; padding: .6vmin .4vmin; overflow: hidden; }
+  .history-expanded .hchip { padding: .5vmin 1.7vmin; font-size: 3.5vmin; }
+  .tv-grid-fullwidth .grid { gap: .9vmin; min-height: 0; }
+  .tv-grid-fullwidth .col { min-width: 0; min-height: 0; }
+  .tv-grid-fullwidth .col header { padding: .2vmin; }
+  .tv-grid-fullwidth .col header .letter { font-size: 4.2vmin; line-height: 1.2; }
+  .tv-grid-fullwidth .col header .sub { display: none; }
+  .tv-grid-fullwidth .col .body { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: .6vmin; padding: .6vmin; min-height: 0; }
+  .tv-grid-fullwidth .cell { min-height: 0; line-height: 1; }
+  .tv-grid-fullwidth .cell:not(.drawn) { font-size: min(2.8vmin, 1.8vw); color: #94a3b8; }
+  .tv-grid-fullwidth .cell.drawn, .tv-grid-fullwidth .cell.last { font-size: min(4.3vmin, 2.4vw) !important; letter-spacing: -.03em; }
+
+  /* Avisos: só quando há o que avisar, em letra grande e sem cortar a frase */
+  .live-notice-bar { min-height: 0; margin-top: 0; padding: 1.2vmin 2.4vmin; animation: none !important; }
+  .live-notice-bar.is-drawing { display: none; }
+  .live-notice-bar .notice-content { gap: 2.4vmin; }
+  .live-notice-bar .notice-badge { font-size: 2.4vmin; padding: .6vmin 1.8vmin; }
+  .live-notice-bar .notice-text { white-space: normal; font-size: 3vmin; }
+  .live-notice-bar.state-conference .notice-text, .live-notice-bar.state-gameover .notice-text { font-size: 4.6vmin; }
+}
+
+/* ---------- Telão escuro: letras B-I-N-G-O com as cores ---------- */
+body.theme-dark .projector-shell { --col-b: #60a5fa; --col-i: #c084fc; --col-n: #fbbf24; --col-g: #34d399; --col-o: #f87171; }
+body.theme-dark .projector-header { background: none !important; box-shadow: none !important; }
+body.theme-dark .tv-grid-fullwidth .col:nth-child(1) header .letter, body.theme-dark .ball-sphere-compact.letter-B .b-letter { color: var(--col-b) !important; }
+body.theme-dark .tv-grid-fullwidth .col:nth-child(2) header .letter, body.theme-dark .ball-sphere-compact.letter-I .b-letter { color: var(--col-i) !important; }
+body.theme-dark .tv-grid-fullwidth .col:nth-child(3) header .letter, body.theme-dark .ball-sphere-compact.letter-N .b-letter { color: var(--col-n) !important; }
+body.theme-dark .tv-grid-fullwidth .col:nth-child(4) header .letter, body.theme-dark .ball-sphere-compact.letter-G .b-letter { color: var(--col-g) !important; }
+body.theme-dark .tv-grid-fullwidth .col:nth-child(5) header .letter, body.theme-dark .ball-sphere-compact.letter-O .b-letter { color: var(--col-o) !important; }
+body.theme-dark .projector-shell .prize-card.won { background: #064e3b !important; border-color: #10b981 !important; opacity: 1 !important; }
+body.theme-dark .projector-shell .prize-card.won .p-type { color: #6ee7b7 !important; }
+body.theme-dark .projector-shell .prize-card.won .p-name { color: #a7c4ba !important; }
+body.theme-dark .projector-shell .prize-card.won .p-badge { background: none !important; border: 0 !important; color: #fff !important; }
+body.theme-dark .projector-shell .prize-card.won svg { color: #6ee7b7 !important; }
+body.theme-dark .history-expanded .text-muted { color: #94a3b8 !important; }
+body.theme-dark .live-notice-bar.state-conference { background: #0369a1 !important; border-color: #38bdf8 !important; }
+body.theme-dark .live-notice-bar.state-gameover { background: #b45309 !important; border-color: #f59e0b !important; }
+
+/* ---------- Conferência no celular: prêmio e ganhador inteiros ---------- */
+@media (max-width: 699px) {
+  .conferencia .prize-card { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; }
+  .conferencia .prize-card .p-left { width: 100%; }
+  .conferencia .prize-card .p-name { white-space: normal; overflow-wrap: anywhere; }
+  .conferencia .prize-card .badge-open { display: none; }
+  .conferencia .prize-card.won .p-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; border-radius: 8px; font-size: .78rem; }
+}
+
+/* ---------- Menu no celular: cartão do bingo compacto ---------- */
+.btn-round-more, .only-phone { display: none !important; }
+@media (max-width: 699px) {
+  .only-phone { display: inline !important; }
+  .only-wide { display: none !important; }
+  .bingo-schedule-card { padding: 10px 12px !important; gap: 8px; }
+  .bingo-schedule-card .info-area { gap: 4px; }
+  .bingo-schedule-card .info-area > :first-child { gap: 4px 8px !important; }
+  .round-prizes { gap: 2px 10px !important; margin-top: 0 !important; }
+  .round-prizes .prize-tag { display: inline; padding: 0; border: 0; background: none; box-shadow: none; font-size: .82rem; overflow-wrap: anywhere; }
+  .round-prizes .prize-tag .lucide { display: none; }
+  .btn-group-min { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 46px minmax(64px, auto) !important; }
+  .btn-group-min .btn-min-item { order: 2; min-height: 44px; }
+  .btn-group-min [data-action-play-auto], .btn-group-min [data-action-play-manual] { order: 0; grid-column: auto; min-height: 44px; font-size: .9rem; }
+  .btn-group-min [data-action-edit-round] { order: 1; }
+  .btn-group-min .btn-round-more { order: 1; display: inline-flex !important; }
+  .btn-group-min .btn-round-more[aria-expanded="true"] { background: #e2e8f0; }
+  .bingo-schedule-card:not(.is-open) :is([data-action-open-tv], [data-action-open-check], [data-action-delete-round]) { display: none !important; }
+  .btn-group-min [data-action-delete-round] { grid-column: span 2; }
+}

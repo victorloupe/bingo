@@ -11,7 +11,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=7.0" />
+  <link rel="stylesheet" href="styles.css?v=7.1" />
   <script src="https://unpkg.com/lucide@1.98.0/dist/umd/lucide.js"></script>
 
   <style>
@@ -99,7 +99,7 @@
       font-weight: 800;
     }
   </style>
-  <link rel="stylesheet" href="mobile.css?v=7.0" />
+  <link rel="stylesheet" href="mobile.css?v=7.1" />
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#2563eb" />
@@ -547,11 +547,11 @@
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/lucide@1.98.0/dist/umd/lucide.js"></script>
-  <script src="supabase-config.js?v=7.0"></script>
-  <script src="operator-key.js?v=7.0"></script>
-  <script src="dialog.js?v=7.0"></script>
-  <script src="sync.js?v=7.0"></script>
-  <script src="premios.js?v=7.0"></script>
+  <script src="supabase-config.js?v=7.1"></script>
+  <script src="operator-key.js?v=7.1"></script>
+  <script src="dialog.js?v=7.1"></script>
+  <script src="sync.js?v=7.1"></script>
+  <script src="premios.js?v=7.1"></script>
 
   <script>
     const DEFAULT_PRIZES = {
@@ -891,6 +891,9 @@
     }
 
     // ====== Renderização da Lista de Bingos da Noite ======
+    // Cartões com as opções extras abertas (a lista é refeita a cada sincronização)
+    const openRoundMenus = new Set();
+
     function renderScheduleList() {
       const list = loadRoundsList();
       const activeId = loadActiveRoundId();
@@ -934,7 +937,7 @@
 
         let statusBadge = '';
         if (isActive) {
-          statusBadge = '<span class="badge bg-success-subtle text-success border border-success-subtle fw-bold" style="font-size:0.75rem;">● Em Andamento (Ativo)</span>';
+          statusBadge = '<span class="badge bg-success-subtle text-success border border-success-subtle fw-bold" style="font-size:0.75rem;">● Em Andamento<span class="only-wide"> (Ativo)</span></span>';
         } else if (isFinished) {
           statusBadge = '<span class="badge bg-secondary-subtle text-secondary border fw-bold" style="font-size:0.75rem;">Concluído</span>';
         } else {
@@ -944,17 +947,17 @@
         const p = round.prizes || DEFAULT_PRIZES;
 
         return `
-          <div class="bingo-schedule-card ${isActive ? 'active-round' : ''}" data-round-id="${round.id}">
+          <div class="bingo-schedule-card ${isActive ? 'active-round' : ''} ${openRoundMenus.has(round.id) ? 'is-open' : ''}" data-round-id="${round.id}">
             <div class="info-area">
               <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="badge ${isActive ? 'bg-primary' : 'bg-dark'} px-2 py-1" style="font-size:0.8rem; font-weight:800;">Bingo #${idx + 1}</span>
                 ${customName ? `<span class="fw-bold text-dark" style="font-size:1.05rem;">• ${customName}</span>` : ''}
                 ${statusBadge}
-                <span class="text-muted small">• <b>${drawnCount}/75</b> sorteadas</span>
+                <span class="text-muted small"><span class="only-wide">• </span><b>${drawnCount}/75</b><span class="only-wide"> sorteadas</span></span>
               </div>
               
               <!-- Prêmios Deste Bingo (Apenas os preenchidos) -->
-              <div class="d-flex align-items-center gap-1 flex-wrap mt-1">
+              <div class="round-prizes d-flex align-items-center gap-1 flex-wrap mt-1">
                 ${BingoPrizes.keys(p).reverse().map((k) => BingoPrizes.base(k) === BingoPrizes.CHEIA
                   ? `<span class="prize-tag cheia"><i data-lucide="trophy" class="lucide-sm text-success"></i> ${esc(k.replace('Cartela Cheia', 'Cheia'))}: <b>${esc(p[k])}</b></span>`
                   : `<span class="prize-tag"><i data-lucide="gift" class="lucide-sm text-primary"></i> ${esc(BingoPrizes.short(k))}: ${esc(p[k])}</span>`
@@ -974,6 +977,9 @@
                 <button class="btn-min-item" data-action-play-manual="${round.id}" title="Iniciar / Abrir Marcação Manual">
                   <i data-lucide="hand" class="lucide-sm"></i> Manual
                 </button>
+                <button class="btn-min-item btn-round-more" data-action-more="${round.id}" aria-expanded="${openRoundMenus.has(round.id)}" title="Mais opções: Telão, Conferir e Excluir">
+                  <i data-lucide="ellipsis" class="lucide-sm"></i> Mais
+                </button>
                 <button class="btn-min-item" data-action-open-tv="${round.id}" title="Abrir Telão / TV deste Bingo">
                   <i data-lucide="tv" class="lucide-sm"></i> Telão
                 </button>
@@ -981,7 +987,7 @@
                   <i data-lucide="clipboard-check" class="lucide-sm"></i> Conferir
                 </button>
                 <button class="btn-min-item danger-hover" data-action-delete-round="${round.id}" title="Excluir este bingo permanentemente">
-                  <i data-lucide="trash-2" class="lucide-sm"></i>
+                  <i data-lucide="trash-2" class="lucide-sm"></i> <span class="only-phone">Excluir</span>
                 </button>
               </div>
             </div>
@@ -1066,6 +1072,16 @@
 
     // Delegação de cliques nos botões dos cards
     document.getElementById('schedule-list')?.addEventListener('click', async (e) => {
+      const btnMore = e.target.closest('button[data-action-more]');
+      if (btnMore) {
+        const id = btnMore.getAttribute('data-action-more');
+        const open = !openRoundMenus.has(id);
+        if (open) openRoundMenus.add(id); else openRoundMenus.delete(id);
+        btnMore.closest('.bingo-schedule-card').classList.toggle('is-open', open);
+        btnMore.setAttribute('aria-expanded', String(open));
+        return;
+      }
+
       const btnEdit = e.target.closest('button[data-action-edit-round]');
       if (btnEdit) {
         const id = btnEdit.dataset.actionEditRound;
@@ -1642,6 +1658,6 @@
       initMenuCloudSync();
     }
   </script>
-  <script src="instalar.js?v=7.0"></script>
+  <script src="instalar.js?v=7.1"></script>
 </body>
 </html>
