@@ -283,6 +283,22 @@
   }
 
   // ====== Persistência Local & Sincronização ======
+  // Pedras sorteadas sem internet ainda não estão na nuvem: ao reconectar elas
+  // precisam ser enviadas, e não substituídas pelo estado antigo de lá.
+  let hasOfflineChanges = false;
+  let cloudSubscribed = false;
+  window.addEventListener('online', () => {
+    setTimeout(() => {
+      if (hasOfflineChanges && window.BingoSync?.ready()) {
+        hasOfflineChanges = false;
+        lastUserActionTs = Date.now();
+        LS.save(true);
+        BingoSync.pushRanking(LS.loadRanking());
+      }
+      if (!cloudSubscribed) initCloudSync();
+    }, 0);
+  });
+
   const LS = {
     save(force = false) {
       localStorage.setItem('bingo.adMode', adMode ? '1' : '0');
@@ -361,6 +377,7 @@
       };
       localStorage.setItem('bingo.state', JSON.stringify(data));
       localStorage.setItem('bingo.prizes', JSON.stringify(prizes));
+      if (window.BingoSync && !BingoSync.ready()) hasOfflineChanges = true;
       window.BingoSync?.pushState(data, true, force);
     },
     load() {
@@ -618,6 +635,7 @@
     const L = letterFor(n);
     speakLongShort(L, n);
     try { ding(920, 0.08); } catch (e) {}
+    try { navigator.vibrate?.(40); } catch (e) {}
   }
 
   function drawOne() {
@@ -802,6 +820,7 @@
   }
 
   function updateAdButton() {
+    document.getElementById('ad-warning')?.toggleAttribute('hidden', !adMode);
     if (!btnAdToggle) return;
     if (adMode) {
       btnAdToggle.classList.add('active');
@@ -1310,6 +1329,7 @@
       if (remoteState || remoteRanking) {
         applyRemoteState(remoteState, remoteRanking);
       }
+      cloudSubscribed = true;
       BingoSync.subscribe(
         async () => {
           const [rs, rr] = await Promise.all([
@@ -1351,6 +1371,7 @@
     btn.addEventListener('click', resetAll);
   });
   btnAdToggle?.addEventListener('click', toggleAdMode);
+  document.getElementById('btn-ad-warning-off')?.addEventListener('click', () => { if (adMode) toggleAdMode(); });
 
   selInterval?.addEventListener('change', (e) => {
     intervalMs = parseInt(e.target.value, 10) || 6000;

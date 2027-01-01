@@ -276,3 +276,41 @@
 @media (min-width: 701px) and (max-width: 900px) {
   .projector-header #chip-sync { display: none !important; }
 }
+
+/* ---------- Aplicativo e atalhos do operador ---------- */
+#btn-install[hidden], .continue-draw[hidden], .ad-warning[hidden] { display: none !important; }
+.continue-draw { display: none; }
+.ad-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1.5px solid #f59e0b;
+  border-radius: 10px;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: .85rem;
+}
+@media (max-width: 1120px) { .painel .ad-warning { order: 2; } .painel .ad-warning .btn-tool { height: 42px; flex-shrink: 0; } }
+@media (max-width: 699px) {
+  .continue-draw {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 68px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: #2563eb;
+    color: #fff;
+    text-decoration: none;
+  }
+  .continue-draw .lucide { width: 26px; height: 26px; }
+  .continue-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  .continue-text b { font-size: 1.15rem; }
+  .continue-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn-group-min .btn-min-item { border: 1px solid #e2e8f0 !important; }
+  .painel:has(#grid.mode-auto) #last { height: 92px !important; flex-basis: 92px !important; }
+  .painel:has(#grid.mode-auto) #last :is(.badge-letter, .last-number) { font-size: 64px; }
+}
