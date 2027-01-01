@@ -407,12 +407,6 @@
     playVictoryFanfare();
 
     // Confetes na tela
-    if (window.confetti) {
-      try {
-        confetti({ particleCount: 70, spread: 80, origin: { y: 0.55 } });
-      } catch (e) {}
-    }
-
     // Narração de Oferecimento Especial
     speakTexts([`Pedra ${sayLetter(L)}, número ${stone}! Em oferecimento a ${sponsor.name}! ${sponsor.stoneMessage || ''}`]);
 
@@ -808,16 +802,6 @@
     if (!winner) return;
     activeCelebrationWinner = winner;
     if (celebrationClearTimer) clearTimeout(celebrationClearTimer);
-
-    if (typeof window.confetti === 'function') {
-      try {
-        confetti({ zIndex: 8600, particleCount: 80, spread: 70, origin: { x: 0.2, y: 0.6 } });
-        confetti({ zIndex: 8600, particleCount: 80, spread: 70, origin: { x: 0.8, y: 0.6 } });
-        setTimeout(() => {
-          try { confetti({ zIndex: 8600, particleCount: 120, spread: 100, origin: { y: 0.4 } }); } catch (e) {}
-        }, 400);
-      } catch (e) {}
-    }
 
     playVictoryFanfare();
     updateLiveNoticeBar();
