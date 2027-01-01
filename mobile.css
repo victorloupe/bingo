@@ -676,23 +676,41 @@ body.theme-dark .live-notice-bar.state-gameover { background: #b45309 !important
   .conferencia .prize-card.won .p-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; border-radius: 8px; font-size: .78rem; }
 }
 
-/* ---------- Menu no celular: cartão do bingo compacto ---------- */
-.btn-round-more, .only-phone { display: none !important; }
+/* ---------- Menu: cada bingo abre e fecha (celular e computador) ---------- */
+.only-phone { display: none !important; }
+.bingo-schedule-card { display: block !important; padding: 0 !important; overflow: hidden; }
+.round-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.round-toggle:focus-visible { outline: 3px solid #2563eb; outline-offset: -3px; border-radius: 12px; }
+.round-head { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; overflow-wrap: anywhere; }
+.round-chevron { flex-shrink: 0; width: 22px; height: 22px; color: #475569; }
+.round-toggle[aria-expanded="true"] .round-chevron { transform: rotate(180deg); }
+.round-body { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px 12px; }
+.round-body[hidden] { display: none; }
+.round-body .round-prizes { min-width: 0; }
+@media (max-width: 1000px) { .round-body { flex-wrap: wrap; } }
 @media (max-width: 699px) {
   .only-phone { display: inline !important; }
   .only-wide { display: none !important; }
-  .bingo-schedule-card { padding: 10px 12px !important; gap: 8px; }
-  .bingo-schedule-card .info-area { gap: 4px; }
-  .bingo-schedule-card .info-area > :first-child { gap: 4px 8px !important; }
-  .round-prizes { gap: 2px 10px !important; margin-top: 0 !important; }
+  .round-toggle { padding: 8px 12px; }
+  .round-head { gap: 4px 6px; }
+  .round-head .badge { padding-left: 6px !important; padding-right: 6px !important; font-size: .7rem !important; }
+  .round-body { flex-direction: column; align-items: stretch; gap: 8px; padding: 0 12px 12px; }
+  .round-prizes { gap: 2px 10px !important; }
   .round-prizes .prize-tag { display: inline; padding: 0; border: 0; background: none; box-shadow: none; font-size: .82rem; overflow-wrap: anywhere; }
   .round-prizes .prize-tag .lucide { display: none; }
-  .btn-group-min { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 46px minmax(64px, auto) !important; }
-  .btn-group-min .btn-min-item { order: 2; min-height: 44px; }
-  .btn-group-min [data-action-play-auto], .btn-group-min [data-action-play-manual] { order: 0; grid-column: auto; min-height: 44px; font-size: .9rem; }
-  .btn-group-min [data-action-edit-round] { order: 1; }
-  .btn-group-min .btn-round-more { order: 1; display: inline-flex !important; }
-  .btn-group-min .btn-round-more[aria-expanded="true"] { background: #e2e8f0; }
-  .bingo-schedule-card:not(.is-open) :is([data-action-open-tv], [data-action-open-check], [data-action-delete-round]) { display: none !important; }
-  .btn-group-min [data-action-delete-round] { grid-column: span 2; }
+  .btn-group-min { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  .btn-group-min .btn-min-item { min-height: 44px; font-size: .78rem; }
+  .btn-group-min [data-action-play-auto], .btn-group-min [data-action-play-manual] { min-height: 46px; font-size: .95rem; }
 }

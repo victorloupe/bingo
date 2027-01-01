@@ -11,7 +11,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=7.1" />
+  <link rel="stylesheet" href="styles.css?v=7.2" />
   <script src="https://unpkg.com/lucide@1.98.0/dist/umd/lucide.js"></script>
 
   <style>
@@ -99,7 +99,7 @@
       font-weight: 800;
     }
   </style>
-  <link rel="stylesheet" href="mobile.css?v=7.1" />
+  <link rel="stylesheet" href="mobile.css?v=7.2" />
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#2563eb" />
@@ -158,7 +158,7 @@
             <span>Sequência de Bingos da Noite</span>
             <span id="rounds-total-badge" class="badge bg-light text-dark border" style="font-size:0.75rem;">0 bingos</span>
           </h2>
-          <span class="text-muted" style="font-size:0.78rem;">Role para ver todos os bingos agendados. Use os botões à direita para iniciar a tela desejada.</span>
+          <span class="text-muted" style="font-size:0.78rem;">Clique em um bingo para abrir ou fechar as opções dele.</span>
         </div>
       </div>
 
@@ -547,11 +547,11 @@
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/lucide@1.98.0/dist/umd/lucide.js"></script>
-  <script src="supabase-config.js?v=7.1"></script>
-  <script src="operator-key.js?v=7.1"></script>
-  <script src="dialog.js?v=7.1"></script>
-  <script src="sync.js?v=7.1"></script>
-  <script src="premios.js?v=7.1"></script>
+  <script src="supabase-config.js?v=7.2"></script>
+  <script src="operator-key.js?v=7.2"></script>
+  <script src="dialog.js?v=7.2"></script>
+  <script src="sync.js?v=7.2"></script>
+  <script src="premios.js?v=7.2"></script>
 
   <script>
     const DEFAULT_PRIZES = {
@@ -891,8 +891,9 @@
     }
 
     // ====== Renderização da Lista de Bingos da Noite ======
-    // Cartões com as opções extras abertas (a lista é refeita a cada sincronização)
-    const openRoundMenus = new Set();
+    // Bingos que o operador abriu ou fechou (a lista é refeita a cada
+    // sincronização). Sem escolha dele, só o bingo em andamento fica aberto.
+    const roundOpenChoice = new Map();
 
     function renderScheduleList() {
       const list = loadRoundsList();
@@ -931,6 +932,7 @@
 
       scheduleContainer.innerHTML = list.map((round, idx) => {
         const isActive = round.id === activeId;
+        const isOpen = roundOpenChoice.get(round.id) ?? (isActive || list.length === 1);
         const drawnCount = Array.isArray(round.drawn) ? round.drawn.length : 0;
         const isFinished = round.gameOver || drawnCount === 75;
         const customName = round.name ? esc(round.name.replace(/^Bingo\s*#?\d+\s*[-–•:]*\s*/i, '').trim()) : '';
@@ -947,38 +949,37 @@
         const p = round.prizes || DEFAULT_PRIZES;
 
         return `
-          <div class="bingo-schedule-card ${isActive ? 'active-round' : ''} ${openRoundMenus.has(round.id) ? 'is-open' : ''}" data-round-id="${round.id}">
-            <div class="info-area">
-              <div class="d-flex align-items-center gap-2 flex-wrap">
+          <div class="bingo-schedule-card ${isActive ? 'active-round' : ''}" data-round-id="${round.id}">
+            <button type="button" class="round-toggle" data-action-toggle="${round.id}" aria-expanded="${isOpen}">
+              <span class="round-head">
                 <span class="badge ${isActive ? 'bg-primary' : 'bg-dark'} px-2 py-1" style="font-size:0.8rem; font-weight:800;">Bingo #${idx + 1}</span>
                 ${customName ? `<span class="fw-bold text-dark" style="font-size:1.05rem;">• ${customName}</span>` : ''}
                 ${statusBadge}
                 <span class="text-muted small"><span class="only-wide">• </span><b>${drawnCount}/75</b><span class="only-wide"> sorteadas</span></span>
-              </div>
-              
+              </span>
+              <i data-lucide="chevron-down" class="lucide round-chevron"></i>
+            </button>
+
+            <div class="round-body" ${isOpen ? '' : 'hidden'}>
               <!-- Prêmios Deste Bingo (Apenas os preenchidos) -->
-              <div class="round-prizes d-flex align-items-center gap-1 flex-wrap mt-1">
+              <div class="round-prizes d-flex align-items-center gap-1 flex-wrap">
                 ${BingoPrizes.keys(p).reverse().map((k) => BingoPrizes.base(k) === BingoPrizes.CHEIA
                   ? `<span class="prize-tag cheia"><i data-lucide="trophy" class="lucide-sm text-success"></i> ${esc(k.replace('Cartela Cheia', 'Cheia'))}: <b>${esc(p[k])}</b></span>`
                   : `<span class="prize-tag"><i data-lucide="gift" class="lucide-sm text-primary"></i> ${esc(BingoPrizes.short(k))}: ${esc(p[k])}</span>`
                 ).join('') || '<span class="text-muted small">Prêmio livre a anunciar</span>'}
               </div>
-            </div>
 
             <!-- Grupo de Botões Minimalistas ao Lado -->
             <div class="schedule-actions">
               <div class="btn-group-min">
                 <button class="btn-min-item" data-action-edit-round="${round.id}" title="Editar nome e prêmios deste bingo">
-                  <i data-lucide="pencil" class="lucide-sm"></i>
+                  <i data-lucide="pencil" class="lucide-sm"></i> <span class="only-phone">Editar</span>
                 </button>
                 <button class="btn-min-item" data-action-play-auto="${round.id}" title="Iniciar / Abrir Sorteio Automático">
                   <i data-lucide="play" class="lucide-sm"></i> Auto
                 </button>
                 <button class="btn-min-item" data-action-play-manual="${round.id}" title="Iniciar / Abrir Marcação Manual">
                   <i data-lucide="hand" class="lucide-sm"></i> Manual
-                </button>
-                <button class="btn-min-item btn-round-more" data-action-more="${round.id}" aria-expanded="${openRoundMenus.has(round.id)}" title="Mais opções: Telão, Conferir e Excluir">
-                  <i data-lucide="ellipsis" class="lucide-sm"></i> Mais
                 </button>
                 <button class="btn-min-item" data-action-open-tv="${round.id}" title="Abrir Telão / TV deste Bingo">
                   <i data-lucide="tv" class="lucide-sm"></i> Telão
@@ -990,6 +991,7 @@
                   <i data-lucide="trash-2" class="lucide-sm"></i> <span class="only-phone">Excluir</span>
                 </button>
               </div>
+            </div>
             </div>
           </div>
         `;
@@ -1072,13 +1074,12 @@
 
     // Delegação de cliques nos botões dos cards
     document.getElementById('schedule-list')?.addEventListener('click', async (e) => {
-      const btnMore = e.target.closest('button[data-action-more]');
-      if (btnMore) {
-        const id = btnMore.getAttribute('data-action-more');
-        const open = !openRoundMenus.has(id);
-        if (open) openRoundMenus.add(id); else openRoundMenus.delete(id);
-        btnMore.closest('.bingo-schedule-card').classList.toggle('is-open', open);
-        btnMore.setAttribute('aria-expanded', String(open));
+      const btnToggle = e.target.closest('button[data-action-toggle]');
+      if (btnToggle) {
+        const open = btnToggle.getAttribute('aria-expanded') !== 'true';
+        roundOpenChoice.set(btnToggle.getAttribute('data-action-toggle'), open);
+        btnToggle.setAttribute('aria-expanded', String(open));
+        btnToggle.nextElementSibling.toggleAttribute('hidden', !open);
         return;
       }
 
@@ -1658,6 +1659,6 @@
       initMenuCloudSync();
     }
   </script>
-  <script src="instalar.js?v=7.1"></script>
+  <script src="instalar.js?v=7.2"></script>
 </body>
 </html>
