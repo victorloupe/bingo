@@ -159,8 +159,7 @@
   }
 
   function playTone(freq, duration = 0.1, delay = 0, type = 'sine') {
-    const isMuted = localStorage.getItem('bingo.projector.muted') === '1';
-    if (isMuted || !soundEnabled || !audioCtx) return;
+    if (isSilenced() || !audioCtx) return;
     try {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -188,8 +187,7 @@
   }
 
   function playVictoryFanfare() {
-    const isMuted = localStorage.getItem('bingo.projector.muted') === '1';
-    if (isMuted || !soundEnabled || !audioCtx) return;
+    if (isSilenced() || !audioCtx) return;
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
     notes.forEach((freq, i) => playTone(freq, 0.22, i * 0.12, 'triangle'));
   }
@@ -197,38 +195,99 @@
   // ====== Síntese de Voz (TTS) — Mesma Voz e Taxa do Painel ======
   function sayLetter(L) { return L === 'O' ? 'Ó' : L; }
 
-  function speakBall(L, n) {
-    const isMuted = localStorage.getItem('bingo.projector.muted') === '1';
-    if (isMuted || !soundEnabled || !window.speechSynthesis) return;
-    try {
-      speechSynthesis.cancel();
-      speechSynthesis.resume();
-      
-      const savedVoice = localStorage.getItem('bingo.voice');
-      const savedRate = parseFloat(localStorage.getItem('bingo.rate') || '1.0');
-      const voices = speechSynthesis.getVoices();
-      const chosen = voices.find(v => v.name === savedVoice) ||
-                     voices.find(v => /pt-BR/i.test(v.lang) && /Google|Natural|Neural/i.test(v.name)) ||
-                     voices.find(v => /pt-BR/i.test(v.lang)) || voices[0];
-
-      const mk = (text) => {
-        const u = new SpeechSynthesisUtterance(text);
-        if (chosen) { u.voice = chosen; u.lang = chosen.lang; } else { u.lang = 'pt-BR'; }
-        u.rate = isNaN(savedRate) ? 1.0 : savedRate;
-        u.pitch = 1.0;
-        return u;
-      };
-
-      const u1 = mk(`Letra ${sayLetter(L)}, número ${n}`);
-      const u2 = mk(`${sayLetter(L)} ${n}`);
-
-      u1.onend = () => {
-        try { speechSynthesis.speak(u2); } catch (e) {}
-      };
-
-      speechSynthesis.speak(u1);
-    } catch (e) {}
+  function isSilenced() {
+    return !soundEnabled || localStorage.getItem('bingo.projector.muted') === '1';
   }
+
+  // Vozes em ordem de preferência. Termina em null (voz padrão do sistema),
+  // porque as vozes do Google dependem da internet e podem falhar na hora.
+  function voiceCandidates() {
+    const voices = speechSynthesis.getVoices();
+    const saved = localStorage.getItem('bingo.voice');
+    const pt = voices.filter((v) => /^pt/i.test(v.lang));
+    const ptBR = pt.filter((v) => /pt[-_]BR/i.test(v.lang));
+    const ordered = [
+      pt.find((v) => v.name === saved),
+      ptBR.find((v) => /Google|Natural|Neural/i.test(v.name)),
+      ptBR.find((v) => v.localService),
+      ptBR[0],
+      pt[0]
+    ].filter(Boolean);
+    return [...new Set(ordered), null];
+  }
+
+  const elVoiceWarning = document.getElementById('voice-warning');
+  let speechRun = 0;
+  let activeUtterance = null; // referência viva: sem ela o Chrome pode descartar a fala no meio
+  let brokenVoices = new Set(); // vozes que falharam não atrasam as próximas pedras
+
+  // Fala os textos em sequência. Se uma voz der erro ou não começar, tenta a
+  // próxima; se nenhuma falar, avisa na tela em vez de ficar mudo em silêncio.
+  function speakTexts(texts) {
+    if (isSilenced()) return;
+    // Sem nenhum clique nesta tela o navegador bloqueia a voz: pede o clique
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+      elUnmuteBanner?.removeAttribute('hidden');
+      return;
+    }
+    const run = ++speechRun;
+    if (!window.speechSynthesis) { elVoiceWarning?.removeAttribute('hidden'); return; }
+    try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch (e) {}
+
+    const all = voiceCandidates();
+    const working = all.filter((v) => !v || !brokenVoices.has(v.name));
+    const savedRate = parseFloat(localStorage.getItem('bingo.rate') || '1.0');
+
+    const speakPart = (part, candidate) => {
+      if (run !== speechRun || part >= texts.length) return;
+      if (candidate >= working.length) {
+        brokenVoices = new Set(); // na próxima pedra tenta tudo de novo
+        elVoiceWarning?.removeAttribute('hidden');
+        return;
+      }
+      const voice = working[candidate];
+      const u = new SpeechSynthesisUtterance(texts[part]);
+      if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'pt-BR'; }
+      u.rate = isNaN(savedRate) ? 1.0 : savedRate;
+
+      let settled = false;
+      const tryNextVoice = () => {
+        if (settled || run !== speechRun) return;
+        settled = true;
+        if (voice) brokenVoices.add(voice.name);
+        try { speechSynthesis.cancel(); } catch (e) {}
+        setTimeout(() => speakPart(part, candidate + 1), 60);
+      };
+      const startTimer = setTimeout(tryNextVoice, 2500);
+      u.onstart = () => { clearTimeout(startTimer); elVoiceWarning?.setAttribute('hidden', ''); };
+      u.onerror = (e) => {
+        clearTimeout(startTimer);
+        if (e.error !== 'canceled' && e.error !== 'interrupted') tryNextVoice();
+      };
+      u.onend = () => {
+        clearTimeout(startTimer);
+        if (settled) return;
+        settled = true;
+        speakPart(part + 1, candidate);
+      };
+      activeUtterance = u;
+      try { speechSynthesis.speak(u); } catch (e) { tryNextVoice(); }
+    };
+
+    // O Chrome pode engolir uma fala pedida logo depois do cancel()
+    setTimeout(() => speakPart(0, 0), 60);
+  }
+
+  function stopSpeaking() {
+    speechRun++;
+    try { window.speechSynthesis?.cancel(); } catch (e) {}
+  }
+
+  function speakBall(L, n) {
+    speakTexts([`Letra ${sayLetter(L)}, número ${n}`, `${sayLetter(L)} ${n}`]);
+  }
+
+  try { window.speechSynthesis?.getVoices(); } catch (e) {} // pede a lista de vozes desde já
 
   // ====== Destaque Comemorativo de Pedra Patrocinada ======
   let sponsoredDismissTimer = null;
@@ -274,25 +333,7 @@
     }
 
     // Narração de Oferecimento Especial
-    const isMuted = localStorage.getItem('bingo.projector.muted') === '1';
-    if (!isMuted && soundEnabled && window.speechSynthesis) {
-      try {
-        speechSynthesis.cancel();
-        speechSynthesis.resume();
-        const msg = `Pedra ${sayLetter(L)}, número ${stone}! Em oferecimento a ${sponsor.name}! ${sponsor.stoneMessage || ''}`;
-        const u = new SpeechSynthesisUtterance(msg);
-        u.lang = 'pt-BR';
-        const savedVoice = localStorage.getItem('bingo.voice');
-        const savedRate = parseFloat(localStorage.getItem('bingo.rate') || '1.0');
-        const voices = speechSynthesis.getVoices();
-        const chosen = voices.find((v) => v.name === savedVoice) ||
-                       voices.find((v) => /pt-BR/i.test(v.lang) && /Google|Natural|Neural/i.test(v.name)) ||
-                       voices.find((v) => /pt-BR/i.test(v.lang)) || voices[0];
-        if (chosen) { u.voice = chosen; u.lang = chosen.lang; }
-        u.rate = isNaN(savedRate) ? 1.0 : savedRate;
-        speechSynthesis.speak(u);
-      } catch (e) {}
-    }
+    speakTexts([`Pedra ${sayLetter(L)}, número ${stone}! Em oferecimento a ${sponsor.name}! ${sponsor.stoneMessage || ''}`]);
 
     // Barra de progresso visual com auto-fechamento em 10s
     if (sponsoredDismissTimer) clearTimeout(sponsoredDismissTimer);
@@ -731,13 +772,17 @@
     updateAdButton();
   }
 
-  let lastTelaoConfigTs = 0;
+  // Guardado para não reaplicar, ao recarregar, um "mudo" antigo já desfeito aqui
+  let lastTelaoConfigTs = Number(localStorage.getItem('bingo.projector.configTs')) || 0;
   function applyTelaoConfig(cfg) {
     if (!cfg || !cfg.ts || cfg.ts === lastTelaoConfigTs) return;
     lastTelaoConfigTs = cfg.ts;
+    localStorage.setItem('bingo.projector.configTs', String(cfg.ts));
     if (typeof cfg.muted === 'boolean') {
       localStorage.setItem('bingo.projector.muted', cfg.muted ? '1' : '0');
-      if (cfg.muted && window.speechSynthesis) speechSynthesis.cancel();
+      if (cfg.muted) stopSpeaking();
+      else { soundEnabled = true; localStorage.setItem('bingo.projector.sound', '1'); }
+      updateSoundButton();
     }
     if (cfg.theme) applyProjectorTheme(cfg.theme);
   }
@@ -903,21 +948,34 @@
   elUnmuteBanner?.addEventListener('click', () => {
     unlockAudioOnUserGesture();
     elUnmuteBanner.setAttribute('hidden', '');
+    setTelaoSound(true);
+    speakTexts(['Som do telão ativado']); // confirma na hora que a voz funciona
     if (!document.fullscreenElement) toggleFull();
   });
 
+  // O ícone mostra a situação real, seja o mudo daqui ou o do painel do operador
   function updateSoundButton() {
-    if (soundIcon) soundIcon.innerHTML = soundEnabled ? ICONS.volume2 : ICONS.volumeX;
-    if (btnSoundToggle) btnSoundToggle.title = soundEnabled ? 'Som do Telão Ativado (Atalho M)' : 'Som do Telão Mutado (Atalho M)';
+    const on = !isSilenced();
+    if (soundIcon) soundIcon.innerHTML = on ? ICONS.volume2 : ICONS.volumeX;
+    if (btnSoundToggle) btnSoundToggle.title = on ? 'Som do Telão Ativado (Atalho M)' : 'Som do Telão Mutado (Atalho M)';
   }
   updateSoundButton();
 
+  function setTelaoSound(on) {
+    soundEnabled = on;
+    localStorage.setItem('bingo.projector.sound', on ? '1' : '0');
+    if (on) localStorage.setItem('bingo.projector.muted', '0');
+    else stopSpeaking();
+    updateSoundButton();
+  }
+
   btnSoundToggle?.addEventListener('click', () => {
     unlockAudioOnUserGesture();
-    soundEnabled = !soundEnabled;
-    localStorage.setItem('bingo.projector.sound', soundEnabled ? '1' : '0');
-    updateSoundButton();
+    const on = isSilenced();
+    setTelaoSound(on);
+    if (on) speakTexts(['Som do telão ativado']);
   });
+  elVoiceWarning?.addEventListener('click', () => elVoiceWarning.setAttribute('hidden', ''));
 
   // ====== Controle do Modo Patrocinadores / Propaganda no Telão ======
   function updateAdButton() {
@@ -1123,6 +1181,7 @@
         }
       } catch (err) {}
     }
+    if (e.key === 'bingo.projector.muted') updateSoundButton();
     if (e.key === 'bingo.projector.theme') {
       applyProjectorTheme(e.newValue || 'light');
     }

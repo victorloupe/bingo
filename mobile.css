@@ -397,3 +397,21 @@
   .menu-head .btn-min { padding: 0 6px; font-size: clamp(.74rem, 3.3vw, .85rem); }
   .schedule-section-wrap > div:first-child > div > .text-muted { display: none; } /* "botões à direita" não vale no celular */
 }
+
+/* Telão: aviso de que nenhuma voz conseguiu falar */
+.voice-warning {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9001;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px;
+  border: 2px solid #f59e0b;
+  border-radius: 12px;
+  background: #fef3c7;
+  color: #78350f;
+  cursor: pointer;
+}
+.voice-warning[hidden] { display: none; }
