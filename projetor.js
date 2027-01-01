@@ -406,7 +406,6 @@
     unlockAudioOnUserGesture();
     playVictoryFanfare();
 
-    // Confetes na tela
     // Narração de Oferecimento Especial
     speakTexts([`Pedra ${sayLetter(L)}, número ${stone}! Em oferecimento a ${sponsor.name}! ${sponsor.stoneMessage || ''}`]);
 
@@ -470,10 +469,14 @@
       const descEl = adDesc || document.getElementById('ad-desc');
       const boxEl = adSlideBox || document.getElementById('ad-slide-box');
 
-      if (imgEl) {
-        imgEl.onerror = () => { imgEl.src = 'favicon.svg'; };
-        imgEl.src = cur.img || 'favicon.svg';
+      // Sem foto (ou foto que não abre), o nome ocupa a tela toda
+      const photo = cur.img && cur.img !== 'favicon.svg' ? cur.img : '';
+      if (boxEl) boxEl.classList.toggle('no-photo', !photo);
+      if (imgEl && photo) {
+        imgEl.onerror = () => boxEl?.classList.add('no-photo');
+        imgEl.src = photo;
       }
+      if (nameEl) nameEl.classList.toggle('is-long', String(cur.name || '').length > 22);
       if (nameEl) nameEl.textContent = cur.name || 'Patrocinador Oficial';
       if (descEl) descEl.textContent = cur.desc || 'Apoio aos nossos eventos';
       if (boxEl) {
@@ -513,7 +516,7 @@
       overlay.style.setProperty('left', '0', 'important');
       overlay.style.setProperty('inset', '0', 'important');
       overlay.style.setProperty('width', '100vw', 'important');
-      overlay.style.setProperty('height', '100vh', 'important');
+      overlay.style.setProperty('height', '100%', 'important'); // 100vh passa da área visível em navegador de TV
       overlay.style.setProperty('z-index', '999999', 'important');
 
       const lastBallEl = adLastBall || document.getElementById('ad-last-ball');
