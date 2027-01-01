@@ -192,7 +192,7 @@
     notes.forEach((freq, i) => playTone(freq, 0.22, i * 0.12, 'triangle'));
   }
 
-  // ====== Síntese de Voz (TTS) — Mesma Voz e Taxa do Painel ======
+  // ====== Síntese de Voz (TTS) ======
   function sayLetter(L) { return L === 'O' ? 'Ó' : L; }
 
   function isSilenced() {
@@ -216,13 +216,12 @@
     return [...new Set(ordered), null];
   }
 
-  const elVoiceWarning = document.getElementById('voice-warning');
   let speechRun = 0;
   let activeUtterance = null; // referência viva: sem ela o Chrome pode descartar a fala no meio
   let brokenVoices = new Set(); // vozes que falharam não atrasam as próximas pedras
 
   // Fala os textos em sequência. Se uma voz der erro ou não começar, tenta a
-  // próxima; se nenhuma falar, avisa na tela em vez de ficar mudo em silêncio.
+  // próxima. Sem voz nenhuma (ex.: Fire TV) ficam só o "plim" e a pedra grande.
   function speakTexts(texts) {
     if (isSilenced()) return;
     // Sem nenhum clique nesta tela o navegador bloqueia a voz: pede o clique
@@ -231,7 +230,7 @@
       return;
     }
     const run = ++speechRun;
-    if (!window.speechSynthesis) { elVoiceWarning?.removeAttribute('hidden'); return; }
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch (e) {}
 
     const all = voiceCandidates();
@@ -242,7 +241,6 @@
       if (run !== speechRun || part >= texts.length) return;
       if (candidate >= working.length) {
         brokenVoices = new Set(); // na próxima pedra tenta tudo de novo
-        elVoiceWarning?.removeAttribute('hidden');
         return;
       }
       const voice = working[candidate];
@@ -259,7 +257,7 @@
         setTimeout(() => speakPart(part, candidate + 1), 60);
       };
       const startTimer = setTimeout(tryNextVoice, 2500);
-      u.onstart = () => { clearTimeout(startTimer); elVoiceWarning?.setAttribute('hidden', ''); };
+      u.onstart = () => clearTimeout(startTimer);
       u.onerror = (e) => {
         clearTimeout(startTimer);
         if (e.error !== 'canceled' && e.error !== 'interrupted') tryNextVoice();
@@ -288,6 +286,30 @@
   }
 
   try { window.speechSynthesis?.getVoices(); } catch (e) {} // pede a lista de vozes desde já
+
+  // ====== Pedra em Tela Cheia ======
+  const BIG_BALL_MS = 4000;
+  const elBallFull = document.getElementById('ball-full');
+  let ballFullTimer = null;
+  let announceBalls = false; // só depois do estado inicial: abrir o telão não anuncia pedra antiga
+
+  function hideBallFull() {
+    clearTimeout(ballFullTimer);
+    elBallFull?.setAttribute('hidden', '');
+  }
+
+  function showBallFull(n) {
+    if (!elBallFull) return;
+    const L = letterFor(n);
+    hideBallFull();
+    document.getElementById('ball-full-letter').textContent = L;
+    document.getElementById('ball-full-number').textContent = n;
+    elBallFull.className = 'ball-full letter-' + L;
+    void elBallFull.offsetWidth; // reinicia a animação quando as pedras vêm em sequência
+    elBallFull.removeAttribute('hidden');
+    ballFullTimer = setTimeout(hideBallFull, BIG_BALL_MS);
+  }
+  elBallFull?.addEventListener('click', hideBallFull);
 
   // ====== Destaque Comemorativo de Pedra Patrocinada ======
   let sponsoredDismissTimer = null;
@@ -320,6 +342,8 @@
       sponsoredOverlay.style.setProperty('opacity', '1', 'important');
       sponsoredOverlay.style.setProperty('z-index', '1000000', 'important');
     }
+
+    hideBallFull();
 
     // Desbloqueia e toca fanfarra festiva
     unlockAudioOnUserGesture();
@@ -790,6 +814,7 @@
   function handleStateChange(newState) {
     if (!newState) return;
     const newDrawn = Array.isArray(newState.drawn) ? newState.drawn : drawn;
+    const sameRound = !newState.roundName || newState.roundName === roundName;
     const isNewBall = newDrawn.length > previousDrawnLength && newState.last != null && newState.last !== previousLast;
 
     drawn = newDrawn;
@@ -855,9 +880,11 @@
     }
 
     if (isNewBall) {
-      const L = letterFor(last);
       playDrawDing();
-      speakBall(L, last);
+      speakBall(letterFor(last), last);
+      if (announceBalls && sameRound && !adMode) showBallFull(last);
+    } else if (drawn.length < previousDrawnLength || adMode) {
+      hideBallFull(); // pedra desfeita, rodada zerada ou propaganda no ar
     }
 
     // Verifica evento de pedra patrocinada propagado via sync/nuvem
@@ -949,7 +976,8 @@
     unlockAudioOnUserGesture();
     elUnmuteBanner.setAttribute('hidden', '');
     setTelaoSound(true);
-    speakTexts(['Som do telão ativado']); // confirma na hora que a voz funciona
+    playDrawDing(); // confirma na hora que o som funciona
+    speakTexts(['Som do telão ativado']);
     if (!document.fullscreenElement) toggleFull();
   });
 
@@ -973,9 +1001,8 @@
     unlockAudioOnUserGesture();
     const on = isSilenced();
     setTelaoSound(on);
-    if (on) speakTexts(['Som do telão ativado']);
+    if (on) { playDrawDing(); speakTexts(['Som do telão ativado']); }
   });
-  elVoiceWarning?.addEventListener('click', () => elVoiceWarning.setAttribute('hidden', ''));
 
   // ====== Controle do Modo Patrocinadores / Propaganda no Telão ======
   function updateAdButton() {
@@ -1197,7 +1224,9 @@
   function startProjector() {
     loadLocalState();
     startClock();
-    initSync();
+    const startAnnouncing = () => { announceBalls = true; };
+    initSync().then(startAnnouncing, startAnnouncing);
+    setTimeout(startAnnouncing, 5000); // rede lenta não pode desligar o anúncio
     if (window.lucide) lucide.createIcons();
   }
 

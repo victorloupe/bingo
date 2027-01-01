@@ -398,20 +398,37 @@
   .schedule-section-wrap > div:first-child > div > .text-muted { display: none; } /* "botões à direita" não vale no celular */
 }
 
-/* Telão: aviso de que nenhuma voz conseguiu falar */
-.voice-warning {
+/* ---------- Telão: pedra sorteada em tela cheia ---------- */
+.ball-full {
+  --c: #2563eb;
   position: fixed;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 9001;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: 12px 18px;
-  border: 2px solid #f59e0b;
-  border-radius: 12px;
-  background: #fef3c7;
-  color: #78350f;
-  cursor: pointer;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 8000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c);
 }
-.voice-warning[hidden] { display: none; }
+.ball-full[hidden] { display: none; }
+.ball-full.letter-B { --c: var(--col-b); }
+.ball-full.letter-I { --c: var(--col-i); }
+.ball-full.letter-N { --c: var(--col-n); }
+.ball-full.letter-G { --c: var(--col-g); }
+.ball-full.letter-O { --c: var(--col-o); }
+.ball-full-sphere {
+  width: 92vmin;
+  height: 92vmin;
+  border-radius: 50%;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  line-height: .88;
+  animation: ballFullIn .35s ease-out;
+}
+.ball-full-letter { font-size: 24vmin; color: var(--c); }
+.ball-full-number { font-size: 54vmin; color: #0f172a; letter-spacing: -.04em; }
+@keyframes ballFullIn { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ball-full-sphere { animation: none; } }
