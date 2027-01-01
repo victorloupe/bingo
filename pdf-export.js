@@ -25,7 +25,7 @@ function countByLetter(drawn){
   function countByType(ranking){
     const types = ['Terno','Quatro Cantos','Cinquina','Cartela Cheia'];
     const map = Object.fromEntries(types.map(t=>[t,0]));
-    (ranking||[]).forEach(r=>{ if(map.hasOwnProperty(r.type)) map[r.type]++; });
+    (ranking||[]).forEach(r=>{ const t = window.BingoPrizes ? BingoPrizes.base(r.type) : r.type; if(map.hasOwnProperty(t)) map[t]++; });
     return map;
   }
 

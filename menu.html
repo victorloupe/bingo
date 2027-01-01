@@ -11,7 +11,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=6.6" />
+  <link rel="stylesheet" href="styles.css?v=6.7" />
   <script src="https://unpkg.com/lucide@1.98.0/dist/umd/lucide.js"></script>
 
   <style>
@@ -99,7 +99,7 @@
       font-weight: 800;
     }
   </style>
-  <link rel="stylesheet" href="mobile.css?v=6.6" />
+  <link rel="stylesheet" href="mobile.css?v=6.7" />
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#2563eb" />
@@ -266,6 +266,9 @@
             <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 fw-semibold d-inline-flex align-items-center gap-1" id="btn-add-cinquina" style="font-size:0.75rem;">
               <i data-lucide="plus" class="lucide-sm"></i> Cinquina
             </button>
+            <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 fw-semibold d-inline-flex align-items-center gap-1" id="btn-add-cheia" style="font-size:0.75rem;">
+              <i data-lucide="plus" class="lucide-sm"></i> Cartela Cheia
+            </button>
           </div>
         </div>
 
@@ -303,7 +306,7 @@
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="fw-bold text-dark d-flex align-items-center gap-1" style="font-size:0.85rem;">
                 <i data-lucide="zap" class="lucide-sm text-warning"></i>
-                <span>Prêmio Cinquina</span>
+                <span>Cinquina</span>
               </span>
               <div class="d-flex align-items-center gap-2">
                 <select class="form-select form-select-sm text-muted py-1 px-2" style="font-size:0.75rem; width:auto; cursor:pointer;" onchange="if(this.value){ document.getElementById('cr-cinquina').value = this.value; this.value=''; }">
@@ -329,7 +332,7 @@
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="fw-bold text-dark d-flex align-items-center gap-1" style="font-size:0.85rem;">
                 <i data-lucide="award" class="lucide-sm text-primary"></i>
-                <span>Prêmio Terno</span>
+                <span>Terno</span>
               </span>
               <div class="d-flex align-items-center gap-2">
                 <select class="form-select form-select-sm text-muted py-1 px-2" style="font-size:0.75rem; width:auto; cursor:pointer;" onchange="if(this.value){ document.getElementById('cr-terno').value = this.value; this.value=''; }">
@@ -354,7 +357,7 @@
             <div class="d-flex align-items-center justify-content-between mb-2">
               <span class="fw-bold text-dark d-flex align-items-center gap-1" style="font-size:0.85rem;">
                 <i data-lucide="layout-grid" class="lucide-sm text-primary"></i>
-                <span>Prêmio 4 Cantos</span>
+                <span>4 Cantos</span>
               </span>
               <div class="d-flex align-items-center gap-2">
                 <select class="form-select form-select-sm text-muted py-1 px-2" style="font-size:0.75rem; width:auto; cursor:pointer;" onchange="if(this.value){ document.getElementById('cr-cantos').value = this.value; this.value=''; }">
@@ -544,10 +547,11 @@
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/lucide@1.98.0/dist/umd/lucide.js"></script>
-  <script src="supabase-config.js?v=6.6"></script>
-  <script src="operator-key.js?v=6.6"></script>
-  <script src="dialog.js?v=6.6"></script>
-  <script src="sync.js?v=6.6"></script>
+  <script src="supabase-config.js?v=6.7"></script>
+  <script src="operator-key.js?v=6.7"></script>
+  <script src="dialog.js?v=6.7"></script>
+  <script src="sync.js?v=6.7"></script>
+  <script src="premios.js?v=6.7"></script>
 
   <script>
     const DEFAULT_PRIZES = {
@@ -716,14 +720,7 @@
       } else if (queue.length > 0) {
         const next = queue[0];
         if (adCustomTitle) adCustomTitle.value = `A SEGUIR: ${next.name || 'Próxima Rodada'}`;
-        const p = next.prizes || {};
-        const cheia = p['Cartela Cheia'] ? `Cartela Cheia: ${p['Cartela Cheia']}` : '';
-        const outros = [
-          p['Terno'] ? `Terno: ${p['Terno']}` : '',
-          p['Quatro Cantos'] ? `4 Cantos: ${p['Quatro Cantos']}` : '',
-          p['Cinquina'] ? `Cinquina: ${p['Cinquina']}` : ''
-        ].filter(Boolean).join(' • ');
-        if (adCustomDesc) adCustomDesc.value = `${cheia}${cheia && outros ? ' | ' : ''}${outros}`;
+        if (adCustomDesc) adCustomDesc.value = BingoPrizes.describe(next.prizes);
       } else {
         if (adCustomTitle) adCustomTitle.value = 'A SEGUIR: Próxima Rodada';
         if (adCustomDesc) adCustomDesc.value = 'Preparem suas cartelas para o próximo sorteio!';
@@ -783,14 +780,7 @@
       const item = queue[parseInt(val, 10)];
       if (item) {
         if (adCustomTitle) adCustomTitle.value = `A SEGUIR: ${item.name || 'Próximo Bingo'}`;
-        const p = item.prizes || {};
-        const cheia = p['Cartela Cheia'] ? `Cartela Cheia: ${p['Cartela Cheia']}` : '';
-        const outros = [
-          p['Terno'] ? `Terno: ${p['Terno']}` : '',
-          p['Quatro Cantos'] ? `4 Cantos: ${p['Quatro Cantos']}` : '',
-          p['Cinquina'] ? `Cinquina: ${p['Cinquina']}` : ''
-        ].filter(Boolean).join(' • ');
-        if (adCustomDesc) adCustomDesc.value = `${cheia}${cheia && outros ? ' | ' : ''}${outros}`;
+        if (adCustomDesc) adCustomDesc.value = BingoPrizes.describe(item.prizes);
       }
     });
 
@@ -978,11 +968,10 @@
               
               <!-- Prêmios Deste Bingo (Apenas os preenchidos) -->
               <div class="d-flex align-items-center gap-1 flex-wrap mt-1">
-                ${p['Cartela Cheia'] && p['Cartela Cheia'].trim() ? `<span class="prize-tag cheia"><i data-lucide="trophy" class="lucide-sm text-success"></i> Cheia: <b>${esc(p['Cartela Cheia'])}</b></span>` : ''}
-                ${p['Terno'] && p['Terno'].trim() ? `<span class="prize-tag"><i data-lucide="gift" class="lucide-sm text-primary"></i> Terno: ${esc(p['Terno'])}</span>` : ''}
-                ${p['Quatro Cantos'] && p['Quatro Cantos'].trim() ? `<span class="prize-tag"><i data-lucide="gift" class="lucide-sm text-primary"></i> 4 Cantos: ${esc(p['Quatro Cantos'])}</span>` : ''}
-                ${p['Cinquina'] && p['Cinquina'].trim() ? `<span class="prize-tag"><i data-lucide="gift" class="lucide-sm text-primary"></i> Cinquina: ${esc(p['Cinquina'])}</span>` : ''}
-                ${!p['Cartela Cheia'] && !p['Terno'] && !p['Quatro Cantos'] && !p['Cinquina'] ? '<span class="text-muted small">Prêmio livre a anunciar</span>' : ''}
+                ${BingoPrizes.keys(p).reverse().map((k) => BingoPrizes.base(k) === BingoPrizes.CHEIA
+                  ? `<span class="prize-tag cheia"><i data-lucide="trophy" class="lucide-sm text-success"></i> ${esc(k.replace('Cartela Cheia', 'Cheia'))}: <b>${esc(p[k])}</b></span>`
+                  : `<span class="prize-tag"><i data-lucide="gift" class="lucide-sm text-primary"></i> ${esc(BingoPrizes.short(k))}: ${esc(p[k])}</span>`
+                ).join('') || '<span class="text-muted small">Prêmio livre a anunciar</span>'}
               </div>
             </div>
 
@@ -1016,40 +1005,77 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    // Lógica Dinâmica de Prêmios Ativos no Modal
-    function setPrizeCardState(key, active, value = '') {
+    // Prêmios do bingo no modal: o primeiro de cada tipo tem cartão fixo, e os
+    // repetidos (2º, 3º...) ganham cartões criados logo abaixo dele.
+    const PRIZE_CARDS = { terno: 'Terno', cantos: 'Quatro Cantos', cinquina: 'Cinquina', cheia: 'Cartela Cheia' };
+
+    const extraPrizeInputs = (key) => [...document.querySelectorAll(`[data-extra-prize="${key}"] input`)];
+    const isPrizeCardActive = (key) => document.getElementById(`card-prize-${key}`).style.display !== 'none';
+
+    function readPrizeValues(key) {
+      const first = isPrizeCardActive(key) ? [document.getElementById(`cr-${key}`).value] : [];
+      return [...first, ...extraPrizeInputs(key).map((input) => input.value)];
+    }
+
+    function setPrizeValues(key, values) {
       const card = document.getElementById(`card-prize-${key}`);
-      const input = document.getElementById(`cr-${key}`);
-      const btnAdd = document.getElementById(`btn-add-${key}`);
-      if (card) card.style.display = active ? 'block' : 'none';
-      if (btnAdd) btnAdd.style.display = active ? 'none' : 'inline-flex';
-      if (input) {
-        // Sempre reflete o valor pedido quando ativo (inclusive vazio) — antes,
-        // um valor vazio era ignorado e podia deixar texto antigo no campo.
-        input.value = active ? (value || '') : '';
-      }
+      document.querySelectorAll(`[data-extra-prize="${key}"]`).forEach((el) => el.remove());
+      // Cartela Cheia é o prêmio principal: o cartão dela nunca some
+      card.style.display = values.length || key === 'cheia' ? 'block' : 'none';
+      document.getElementById(`cr-${key}`).value = values[0] || '';
+
+      let previous = card;
+      values.slice(1).forEach((value, i) => {
+        const title = BingoPrizes.short(BingoPrizes.keyFor(PRIZE_CARDS[key], i + 2));
+        const el = document.createElement('div');
+        el.className = 'form-field-card p-3';
+        el.dataset.extraPrize = key;
+        el.innerHTML = `
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <label class="fw-bold text-dark" for="cr-${key}-${i + 2}" style="font-size:0.85rem;">${title}</label>
+            <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 fw-semibold d-inline-flex align-items-center gap-1" style="font-size:0.75rem;" title="Excluir ${title} deste Bingo">
+              <i data-lucide="trash-2" class="lucide-sm"></i> Apagar
+            </button>
+          </div>
+          <input type="text" id="cr-${key}-${i + 2}" class="form-control fw-semibold text-dark" style="font-size:0.92rem;" list="prize-suggestions" placeholder="Qual é o prêmio?" />`;
+        el.querySelector('input').value = value;
+        el.querySelector('button').addEventListener('click', () => removePrizeCard(key, i + 1));
+        previous.after(el);
+        previous = el;
+      });
       if (window.lucide) lucide.createIcons();
     }
 
-    window.removePrizeCard = function(key) {
-      setPrizeCardState(key, false);
+    // Apagar um prêmio do meio faz os seguintes subirem uma posição
+    window.removePrizeCard = function (key, index = 0) {
+      const values = readPrizeValues(key);
+      values.splice(index, 1);
+      setPrizeValues(key, values);
     };
 
-    // Ao adicionar uma categoria, o card fica visível e pronto pra digitar —
-    // sem texto de brinde pré-preenchido. As opções em "Sugestões..." continuam
-    // disponíveis pra quem quiser um atalho, mas o padrão agora é em branco.
-    document.getElementById('btn-add-terno')?.addEventListener('click', () => {
-      setPrizeCardState('terno', true, '');
-      document.getElementById('cr-terno')?.focus();
+    // Cada toque em "+" acrescenta mais um prêmio daquele tipo, em branco
+    Object.keys(PRIZE_CARDS).forEach((key) => {
+      document.getElementById(`btn-add-${key}`)?.addEventListener('click', () => {
+        setPrizeValues(key, [...readPrizeValues(key), '']);
+        (extraPrizeInputs(key).pop() || document.getElementById(`cr-${key}`)).focus();
+      });
     });
-    document.getElementById('btn-add-cantos')?.addEventListener('click', () => {
-      setPrizeCardState('cantos', true, '');
-      document.getElementById('cr-cantos')?.focus();
-    });
-    document.getElementById('btn-add-cinquina')?.addEventListener('click', () => {
-      setPrizeCardState('cinquina', true, '');
-      document.getElementById('cr-cinquina')?.focus();
-    });
+
+    function loadPrizeCards(prizes) {
+      Object.entries(PRIZE_CARDS).forEach(([key, type]) => {
+        setPrizeValues(key, BingoPrizes.ofType(prizes, type).map((k) => prizes[k]));
+      });
+    }
+
+    function collectPrizes() {
+      const prizes = {};
+      Object.entries(PRIZE_CARDS).forEach(([key, type]) => {
+        const values = readPrizeValues(key).map((v) => v.trim()).filter(Boolean);
+        prizes[type] = values[0] || ''; // a chave vazia evita voltar o prêmio padrão
+        values.slice(1).forEach((v, i) => { prizes[BingoPrizes.keyFor(type, i + 2)] = v; });
+      });
+      return prizes;
+    }
 
     // Delegação de cliques nos botões dos cards
     document.getElementById('schedule-list')?.addEventListener('click', async (e) => {
@@ -1068,12 +1094,7 @@
 
         document.getElementById('cr-name').value = round.name ? round.name.replace(/^Bingo\s*#?\d+\s*[-–•:]*\s*/i, '').trim() : '';
         const p = round.prizes || {};
-        document.getElementById('cr-cheia').value = p['Cartela Cheia'] || '';
-
-        // Mostra somente os prêmios que esse bingo realmente tem
-        setPrizeCardState('terno', !!(p['Terno'] && p['Terno'].trim()), p['Terno'] || '');
-        setPrizeCardState('cantos', !!(p['Quatro Cantos'] && p['Quatro Cantos'].trim()), p['Quatro Cantos'] || '');
-        setPrizeCardState('cinquina', !!(p['Cinquina'] && p['Cinquina'].trim()), p['Cinquina'] || '');
+        loadPrizeCards(p); // mostra somente os prêmios que esse bingo realmente tem
 
         modalCreate?.removeAttribute('hidden');
         if (window.lucide) lucide.createIcons();
@@ -1181,10 +1202,7 @@
       document.getElementById('cr-name').placeholder = `Ex.: Bingo #${nextNum} - Especial`;
       // As 4 categorias já vêm no bingo novo, mas sem brinde escrito —
       // o operador digita (ou usa "Sugestões...") ou deixa em branco.
-      document.getElementById('cr-cheia').value = '';
-      setPrizeCardState('terno', true, '');
-      setPrizeCardState('cantos', true, '');
-      setPrizeCardState('cinquina', true, '');
+      Object.keys(PRIZE_CARDS).forEach((key) => setPrizeValues(key, ['']));
 
       modalCreate?.removeAttribute('hidden');
       if (window.lucide) lucide.createIcons();
@@ -1197,13 +1215,8 @@
       e.preventDefault();
       const editId = document.getElementById('edit-round-id').value.trim();
       const name = document.getElementById('cr-name').value.trim() || `Bingo #${loadRoundsList().length + 1}`;
-      const terno = document.getElementById('cr-terno').value.trim();
-      const cantos = document.getElementById('cr-cantos').value.trim();
-      const cinq = document.getElementById('cr-cinquina').value.trim();
-      const cheia = document.getElementById('cr-cheia').value.trim();
-
       const list = loadRoundsList();
-      const prizes = { 'Terno': terno, 'Quatro Cantos': cantos, 'Cinquina': cinq, 'Cartela Cheia': cheia };
+      const prizes = collectPrizes();
 
       if (editId) {
         const item = list.find((r) => r.id === editId);
@@ -1612,6 +1625,6 @@
       initMenuCloudSync();
     }
   </script>
-  <script src="instalar.js?v=6.6"></script>
+  <script src="instalar.js?v=6.7"></script>
 </body>
 </html>

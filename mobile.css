@@ -481,3 +481,22 @@
 .winner-full-prize { max-width: 100%; margin-top: 3vmin; font-size: 7vmin; font-weight: 700; overflow-wrap: anywhere; }
 .winner-full-prize:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .winner-full-name { animation: none; } }
+
+/* ---------- Mais de um prêmio do mesmo tipo ---------- */
+.prize-card .p-type { overflow: hidden; text-overflow: ellipsis; }
+/* Telão: até 8 prêmios continuam em uma linha só */
+.projector-shell .prizes-grid { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.projector-shell .prize-card { min-width: 0; }
+.projector-shell .prizes-grid.many .badge-open { display: none; }
+.projector-shell .prizes-grid.many .prize-card { padding: 4px 8px; }
+.projector-shell .prizes-grid.many .prize-card.won { flex-direction: column; align-items: flex-start; gap: 2px; }
+.projector-shell .prizes-grid.many .p-left, .projector-shell .prizes-grid.many .p-badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.projector-shell .prizes-grid.many .p-type { font-size: .66rem; letter-spacing: -.1px; }
+@media (max-width: 700px) {
+  .projector-shell .prizes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
+}
+@media (max-width: 699px) {
+  #active-prizes-container select { width: 112px !important; }
+  #active-prizes-container .form-field-card > div:first-child > span { white-space: nowrap; }
+  #card-prize-cheia > div:first-child { flex-wrap: wrap; gap: 6px; }
+}

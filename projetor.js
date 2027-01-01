@@ -543,16 +543,9 @@
         if (nextItem && nextBannerEl) {
           nextBannerEl.style.display = 'flex';
           if (nextTitleEl) nextTitleEl.innerHTML = `A SEGUIR: <b>${esc(nextItem.name)}</b>`;
-          const p = nextItem.prizes || {};
-          const cheia = p['Cartela Cheia'] ? `Cartela Cheia: <b>${esc(p['Cartela Cheia'])}</b>` : '';
-          const outros = [
-            p['Terno'] ? `Terno: ${esc(p['Terno'])}` : '',
-            p['Quatro Cantos'] ? `4 Cantos: ${esc(p['Quatro Cantos'])}` : '',
-            p['Cinquina'] ? `Cinquina: ${esc(p['Cinquina'])}` : ''
-          ].filter(Boolean).join(' • ');
-
           if (nextPrizesEl) {
-            nextPrizesEl.innerHTML = `${cheia}${cheia && outros ? ' &nbsp;|&nbsp; ' : ''}${outros}`;
+            nextPrizesEl.innerHTML = BingoPrizes.describe(
+              nextItem.prizes, (k, v, cheia) => `${esc(k)}: ${cheia ? `<b>${esc(v)}</b>` : esc(v)}`, ' &nbsp;|&nbsp; ');
           }
         } else if (nextBannerEl) {
           nextBannerEl.style.display = 'flex';
@@ -588,9 +581,8 @@
       if (r.type && !winnersMap[r.type]) winnersMap[r.type] = r;
     });
 
-    const modalities = ['Terno', 'Quatro Cantos', 'Cinquina', 'Cartela Cheia'];
-    const customKeys = Object.keys(prizes || {}).filter(k => !modalities.includes(k));
-    const allKeys = [...modalities, ...customKeys];
+    const allKeys = BingoPrizes.keys(prizes);
+    elPrizesGrid.classList.toggle('many', allKeys.length > 4);
 
     let renderedCount = 0;
 
@@ -609,7 +601,7 @@
       if (isWon) {
         card.innerHTML = `
           <div class="p-left">
-            <span class="p-type">${isCheia ? ICONS.trophy : ICONS.gift} ${esc(mod)}</span>
+            <span class="p-type">${isCheia ? ICONS.trophy : ICONS.gift} ${esc(BingoPrizes.short(mod))}</span>
             <span class="p-name">${esc(prizeName)}</span>
           </div>
           <span class="p-badge">${ICONS.check} ${esc(winner.name || winner.player)}</span>
@@ -617,7 +609,7 @@
       } else {
         card.innerHTML = `
           <div class="p-left">
-            <span class="p-type">${isCheia ? ICONS.trophy : ICONS.gift} ${esc(mod)}</span>
+            <span class="p-type">${isCheia ? ICONS.trophy : ICONS.gift} ${esc(BingoPrizes.short(mod))}</span>
             <span class="p-name">${esc(prizeName)}</span>
           </div>
           <span class="p-badge badge-open">${ICONS.sparkles} Em disputa</span>

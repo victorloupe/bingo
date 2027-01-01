@@ -957,9 +957,7 @@
     lastPrizesRenderJson = currentKey;
 
     elPrizesGrid.innerHTML = '';
-    const modalities = ['Terno', 'Quatro Cantos', 'Cinquina', 'Cartela Cheia'];
-    const customKeys = Object.keys(prizes || {}).filter((k) => !modalities.includes(k));
-    const allKeys = [...modalities, ...customKeys];
+    const allKeys = BingoPrizes.keys(prizes);
 
     let renderedCount = 0;
     allKeys.forEach((mod) => {
@@ -1054,7 +1052,7 @@
     list.splice(idx, 1);
     lastUserActionTs = Date.now();
     // Cartela Cheia marcada por engano: sem ela, a rodada volta a aceitar pedras
-    if (item.type === 'Cartela Cheia' && !list.some((r) => r.type === 'Cartela Cheia') && remaining().length) gameOver = false;
+    if (BingoPrizes.base(item.type) === BingoPrizes.CHEIA && !BingoPrizes.isRoundOver(prizes, list) && remaining().length) gameOver = false;
     LS.saveRanking(list);
     updateUI();
     renderRanking();
@@ -1784,7 +1782,8 @@
     const isCantos = evalRes.isQuatroCantos || evalRes.categories?.quatroCantos;
     const isBatida = isCheia || isTerno || isCinquina || isCantos || evalRes.isBingou;
 
-    let bestCategory = isCheia ? 'Cartela Cheia' : (isCinquina ? 'Cinquina' : (isCantos ? 'Quatro Cantos' : (isTerno ? 'Terno' : '')));
+    const wonType = isCheia ? 'Cartela Cheia' : (isCinquina ? 'Cinquina' : (isCantos ? 'Quatro Cantos' : (isTerno ? 'Terno' : '')));
+    const bestCategory = wonType && BingoPrizes.nextOpen(prizes, LS.loadRanking(), wonType);
 
     const missingArr = [
       ...(evalRes.missingCheiaNumber ? [evalRes.missingCheiaNumber] : []),
@@ -1949,7 +1948,8 @@
     const isCinquina = evalRes.isCinquina || evalRes.categories?.cinquina;
     const isCantos = evalRes.isQuatroCantos || evalRes.categories?.quatroCantos;
     const isTerno = evalRes.isTerno || evalRes.categories?.terno;
-    const bestCat = isCheia ? 'Cartela Cheia' : (isCinquina ? 'Cinquina' : (isCantos ? 'Quatro Cantos' : (isTerno ? 'Terno' : 'Cartela Cheia')));
+    const wonType = isCheia ? 'Cartela Cheia' : (isCinquina ? 'Cinquina' : (isCantos ? 'Quatro Cantos' : (isTerno ? 'Terno' : 'Cartela Cheia')));
+    const bestCat = BingoPrizes.nextOpen(prizes, LS.loadRanking(), wonType);
 
     let playerName = card.player;
     if (!playerName || !playerName.trim()) {
@@ -2007,17 +2007,21 @@
     winnerError.toggleAttribute('hidden', !text);
   }
 
+  function endsRound(ranking, type) {
+    return BingoPrizes.base(type) === BingoPrizes.CHEIA && BingoPrizes.isRoundOver(prizes, ranking);
+  }
+
   function renderWinnerTypes() {
     const ranking = LS.loadRanking();
-    const order = ['Terno', 'Quatro Cantos', 'Cinquina', 'Cartela Cheia'];
-    let types = order.filter((t) => String(prizes?.[t] || '').trim());
+    let types = BingoPrizes.keys(prizes);
     if (!types.length) types = ['Cartela Cheia'];
     winnerTypes.innerHTML = types.map((t) => {
       const winners = ranking.filter((r) => r.type === t).map((r) => r.name || r.player);
       const info = winners.length ? `Já saiu: ${winners.join(', ')}` : (prizes?.[t] || '');
-      return `<button type="button" class="winner-type" data-type="${t}" aria-pressed="${t === winnerType}"><b>${t}</b><span>${esc(info)}</span></button>`;
+      return `<button type="button" class="winner-type" data-type="${esc(t)}" aria-pressed="${t === winnerType}"><b>${esc(t)}</b><span>${esc(info)}</span></button>`;
     }).join('');
-    winnerNote.toggleAttribute('hidden', winnerType !== 'Cartela Cheia');
+    // Só avisa quando este registro for mesmo encerrar a rodada
+    winnerNote.toggleAttribute('hidden', !endsRound([...ranking, { type: winnerType }], winnerType));
   }
 
   function openWinnerModal() {
@@ -2072,7 +2076,7 @@
       ts: now.getTime()
     });
     lastUserActionTs = Date.now();
-    if (winnerType === 'Cartela Cheia') gameOver = true;
+    if (endsRound(ranking, winnerType)) gameOver = true;
     LS.saveRanking(ranking);
     lastPrizesRenderJson = '';
     updateUI();

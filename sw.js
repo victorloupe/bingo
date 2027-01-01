@@ -9,7 +9,7 @@ const NETWORK_TIMEOUT = 4000;
 
 const PAGES = ['menu', 'painel', 'projetor', 'check', 'cartelas'].map((p) => `/${p}.html`);
 const ASSETS = [
-  'styles.css', 'mobile.css', 'supabase-config.js', 'dialog.js', 'sync.js', 'cartelas.js', 'pdf-export.js',
+  'styles.css', 'mobile.css', 'supabase-config.js', 'dialog.js', 'sync.js', 'premios.js', 'cartelas.js', 'pdf-export.js',
   'painel.js', 'projetor.js', 'tela-ativa.js', 'instalar.js', 'favicon.svg', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png'
 ].map((f) => '/' + f);
