@@ -1052,7 +1052,11 @@
     if (!confirmed) return;
 
     list.splice(idx, 1);
+    lastUserActionTs = Date.now();
+    // Cartela Cheia marcada por engano: sem ela, a rodada volta a aceitar pedras
+    if (item.type === 'Cartela Cheia' && !list.some((r) => r.type === 'Cartela Cheia') && remaining().length) gameOver = false;
     LS.saveRanking(list);
+    updateUI();
     renderRanking();
     lastPrizesRenderJson = '';
     renderPrizes();
@@ -1988,6 +1992,93 @@
 
     closeConferenciaModal();
     window.BingoDialog?.toast(`Vencedor da Cartela #${card.serial} (${bestCat}) registrado com sucesso!`, 'success');
+  });
+
+  // ====== Marcar Ganhador direto do painel ======
+  const modalWinner = document.getElementById('modal-winner');
+  const winnerTypes = document.getElementById('winner-types');
+  const winnerName = document.getElementById('winner-name');
+  const winnerError = document.getElementById('winner-error');
+  const winnerNote = document.getElementById('winner-note');
+  let winnerType = '';
+
+  function showWinnerError(text) {
+    winnerError.textContent = text;
+    winnerError.toggleAttribute('hidden', !text);
+  }
+
+  function renderWinnerTypes() {
+    const ranking = LS.loadRanking();
+    const order = ['Terno', 'Quatro Cantos', 'Cinquina', 'Cartela Cheia'];
+    let types = order.filter((t) => String(prizes?.[t] || '').trim());
+    if (!types.length) types = ['Cartela Cheia'];
+    winnerTypes.innerHTML = types.map((t) => {
+      const winners = ranking.filter((r) => r.type === t).map((r) => r.name || r.player);
+      const info = winners.length ? `Já saiu: ${winners.join(', ')}` : (prizes?.[t] || '');
+      return `<button type="button" class="winner-type" data-type="${t}" aria-pressed="${t === winnerType}"><b>${t}</b><span>${esc(info)}</span></button>`;
+    }).join('');
+    winnerNote.toggleAttribute('hidden', winnerType !== 'Cartela Cheia');
+  }
+
+  function openWinnerModal() {
+    if (blockedByFirstSync()) return;
+    stopAuto(); // ninguém sorteia enquanto a cartela é conferida
+    winnerType = '';
+    winnerName.value = '';
+    showWinnerError('');
+    renderWinnerTypes();
+    modalWinner.removeAttribute('hidden');
+    winnerTypes.querySelector('button')?.focus();
+  }
+
+  function closeWinnerModal() {
+    modalWinner.setAttribute('hidden', '');
+  }
+
+  document.querySelectorAll('.btn-winner').forEach((btn) => btn.addEventListener('click', openWinnerModal));
+  document.getElementById('btn-winner-close')?.addEventListener('click', closeWinnerModal);
+  document.getElementById('btn-winner-cancel')?.addEventListener('click', closeWinnerModal);
+  winnerTypes?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-type]');
+    if (!btn) return;
+    winnerType = btn.dataset.type;
+    showWinnerError('');
+    renderWinnerTypes();
+    winnerName.focus();
+  });
+  winnerName?.addEventListener('input', () => showWinnerError(''));
+  // As teclas daqui não podem acionar os atalhos do painel (Espaço sorteia pedra)
+  modalWinner?.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') closeWinnerModal();
+  });
+
+  document.getElementById('winner-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = winnerName.value.trim().replace(/\s+/g, ' ');
+    if (!winnerType) { showWinnerError('Escolha o que a pessoa ganhou.'); return; }
+    if (!name) { showWinnerError('Digite o nome ou o número da cartela.'); winnerName.focus(); return; }
+
+    const ranking = LS.loadRanking();
+    if (ranking.some((r) => r.type === winnerType && String(r.name || r.player || '').toLowerCase() === name.toLowerCase())) {
+      showWinnerError(`${name} já está marcado em ${winnerType}.`);
+      return;
+    }
+    const now = new Date();
+    ranking.push({
+      name,
+      type: winnerType,
+      time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+      ts: now.getTime()
+    });
+    lastUserActionTs = Date.now();
+    if (winnerType === 'Cartela Cheia') gameOver = true;
+    LS.saveRanking(ranking);
+    lastPrizesRenderJson = '';
+    updateUI();
+    renderRanking();
+    closeWinnerModal();
+    window.BingoDialog?.toast(`${esc(name)} marcado em ${winnerType}!`, 'success');
   });
 
   // Modal de Atalhos & Tela Cheia

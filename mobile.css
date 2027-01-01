@@ -432,3 +432,27 @@
 .ball-full-number { font-size: 54vmin; color: #0f172a; letter-spacing: -.04em; }
 @keyframes ballFullIn { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ball-full-sphere { animation: none; } }
+
+/* ---------- Painel: marcar ganhador ---------- */
+.painel .btn-winner { background: #fef3c7; border-color: #f59e0b; color: #78350f; font-weight: 800; white-space: nowrap; }
+.winner-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.winner-type {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 62px;
+  padding: 8px 12px;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+  color: #0f172a;
+  text-align: left;
+}
+.winner-type span { font-size: .78rem; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.winner-type[aria-pressed="true"] { border-color: #059669; background: #ecfdf5; }
+.winner-error { margin: 8px 0 0; color: #b91c1c; font-weight: 600; font-size: .9rem; }
+@media (max-width: 699px) {
+  .painel .mode-controls-pane .btn-winner,
+  .painel #btn-undo, .painel #btn-reset, .painel #btn-undo-manual, .painel #btn-reset-manual { flex: 1 1 28%; min-width: 0; height: 44px; padding: 0 4px; }
+}
