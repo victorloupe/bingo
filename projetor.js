@@ -927,6 +927,27 @@
   let lastStateSyncJson = '';
   let lastRankingSyncJson = '';
 
+  // A pedra chega na hora pelo tempo real, mas a gravação na nuvem demora um
+  // pouco mais. Uma leitura feita nesse meio tempo traz o estado anterior, e a
+  // pedra grande sumia e aparecia de novo. Por isso lembramos por alguns
+  // segundos os estados já superados: se a nuvem devolver um deles, é atraso.
+  const STALE_MS = 10000;
+  const supersededStates = new Map();
+  let currentStateSig = '';
+
+  function applyState(state, isLive) {
+    const sig = JSON.stringify([state.roundName, state.drawn, !!state.gameOver, !!state.adMode, !!state.conferenceMode]);
+    if (!isLive && supersededStates.get(sig) > Date.now()) return false;
+    if (sig !== currentStateSig) {
+      if (currentStateSig) supersededStates.set(currentStateSig, Date.now() + STALE_MS);
+      supersededStates.delete(sig); // desfazer volta a um estado antigo de propósito
+      supersededStates.forEach((until, key) => { if (until < Date.now()) supersededStates.delete(key); });
+      currentStateSig = sig;
+    }
+    handleStateChange(state);
+    return true;
+  }
+
   async function fetchAndApplyRemote() {
     if (!window.BingoSync || !BingoSync.ready()) return;
     try {
@@ -938,8 +959,7 @@
       if (remoteState) {
         const sJson = JSON.stringify(remoteState);
         if (sJson !== lastStateSyncJson) {
-          lastStateSyncJson = sJson;
-          handleStateChange(remoteState);
+          if (applyState(remoteState, false)) lastStateSyncJson = sJson;
         }
       }
 
@@ -975,7 +995,7 @@
       },
       (directState) => {
         lastStateSyncJson = JSON.stringify(directState);
-        handleStateChange(directState);
+        applyState(directState, true);
       },
       (directRanking) => {
         lastRankingSyncJson = JSON.stringify(directRanking);
@@ -1218,7 +1238,8 @@
         }
       } catch (e) {}
 
-      handleStateChange(st);
+      // Com a nuvem ativa, outra aba pode ter guardado aqui uma leitura atrasada
+      applyState(st, !window.BingoSync?.ready());
       renderRanking(rankingList);
     } catch (e) {}
   }

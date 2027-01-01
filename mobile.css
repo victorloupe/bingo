@@ -430,7 +430,7 @@
 }
 .ball-full-letter { font-size: 24vmin; color: var(--c); }
 .ball-full-number { font-size: 54vmin; color: #0f172a; letter-spacing: -.04em; }
-@keyframes ballFullIn { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ballFullIn { from { transform: scale(.85); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .ball-full-sphere { animation: none; } }
 
 /* ---------- Painel: marcar ganhador ---------- */
