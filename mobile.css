@@ -314,3 +314,86 @@
   .painel:has(#grid.mode-auto) #last { height: 92px !important; flex-basis: 92px !important; }
   .painel:has(#grid.mode-auto) #last :is(.badge-letter, .last-number) { font-size: 64px; }
 }
+
+/* ============================================================
+   Botões em grade no celular: mesma altura, mesma largura,
+   ação principal maior e ações secundárias agrupadas
+   ============================================================ */
+@media (max-width: 699px) {
+  /* ----- Menu: topo ----- */
+  .menu-head { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px !important; padding-bottom: 12px !important; }
+  .menu-actions { display: contents !important; }
+  .menu-head > :first-child .badge { display: none; }
+  .menu-head #chip-sync { order: 1; justify-self: end; align-self: center; }
+  .menu-head > :first-child { order: 0; }
+  .menu-head #btn-open-create-modal { order: 2; grid-column: 1 / -1; }
+  .menu-head a[href^="cartelas.html"] { order: 3; }
+  .menu-head #btn-edit-sponsors { order: 4; }
+  .menu-head div:has(> #btn-menu-ad) { order: 5; grid-column: 1 / -1; display: flex !important; gap: 8px !important; }
+  .menu-head #btn-menu-ad { flex: 1; }
+  .menu-head #btn-menu-ad-config { width: 46px; }
+  .menu-head #btn-install { order: 6; grid-column: 1 / -1; }
+  .menu-head .btn-min { min-height: 46px; justify-content: center; white-space: nowrap; margin: 0; }
+
+  /* ----- Menu: cada bingo ----- */
+  .btn-group-min {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .btn-group-min .btn-min-item { border: 1.5px solid #cbd5e1 !important; border-radius: 10px !important; min-height: 44px; padding: 0 4px; gap: 5px; }
+  .btn-group-min [data-action-play-auto], .btn-group-min [data-action-play-manual] { order: -1; grid-column: span 2; min-height: 48px; font-size: .95rem; }
+  .btn-group-min [data-action-play-auto] { background: #eff6ff; border-color: #93c5fd !important; color: #1d4ed8; }
+  .btn-group-min [data-action-play-manual] { background: #ecfdf5; border-color: #6ee7b7 !important; color: #047857; }
+  .btn-group-min [data-action-delete-round] { color: #dc2626; border-color: #fecaca !important; }
+
+  /* ----- Menu: início rápido ----- */
+  .quick-launch-fixed-footer { padding: 12px; }
+  .quick-launch-fixed-footer > div > div:last-child { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .quick-launch-fixed-footer a[href^="cartelas.html"] { display: none !important; } /* já está no topo */
+  .quick-launch-fixed-footer .btn-min { min-height: 46px; justify-content: center; margin: 0; }
+
+  /* ----- Barras fixas do painel e da conferência ----- */
+  .painel .footer-controls { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  .painel .toolbar-left, .painel .toolbar-right,
+  .conferencia .footer-controls .toolbar-group { display: contents !important; }
+  .painel .toolbar-left .btn-tool, .painel .toolbar-right .btn-tool {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px !important;
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0;
+    font-size: clamp(.5rem, 2.6vw, .64rem);
+    white-space: nowrap;
+  }
+  .painel #btn-full, .painel #btn-help { display: none !important; }
+  /* O estado da propaganda aparece na cor do botão e no aviso amarelo */
+  .painel #ad-label { font-size: 0; line-height: 0; }
+  .painel #ad-label::after { content: "Propaganda"; font-size: clamp(.5rem, 2.6vw, .64rem); line-height: 1; }
+  .painel #btn-voice::after { content: "Som"; }
+  .painel #btn-open-voice::after { content: "Ajustes"; }
+  .painel #btn-undo, .painel #btn-reset, .painel #btn-undo-manual, .painel #btn-reset-manual { height: 42px; }
+
+  .conferencia .footer-controls { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .conferencia .footer-controls .toolbar-group .btn-tool { grid-column: span 2; order: 2; width: 100%; height: 44px; padding: 0 4px; font-size: .82rem; }
+  .conferencia .footer-controls #btn-back-footer, .conferencia .footer-controls #btn-toggle-conference-alert { grid-column: span 3; order: 1; }
+  .conferencia .footer-controls a[href^="painel.html"], .conferencia .footer-controls #btn-full { display: none !important; }
+  .conferencia .footer-controls #btn-open-voice::after { content: "Ajustes"; }
+}
+
+/* Colunas proporcionais ao rótulo, para nenhum texto encostar na borda */
+@media (max-width: 699px) {
+  .painel .footer-controls { grid-template-columns: 5fr 7.4fr 7.4fr 5fr 5fr 5.6fr !important; gap: 6px 4px !important; }
+  .painel .toolbar-left .btn-tool, .painel .toolbar-right .btn-tool,
+  .painel #ad-label::after { font-size: clamp(.49rem, 2.45vw, .64rem); letter-spacing: -.2px; }
+  .btn-group-min { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 46px !important; }
+  .menu-head .btn-min { padding: 0 6px; font-size: clamp(.74rem, 3.3vw, .85rem); }
+  .schedule-section-wrap > div:first-child > div > .text-muted { display: none; } /* "botões à direita" não vale no celular */
+}
