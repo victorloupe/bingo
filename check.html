@@ -13,7 +13,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=7.2" />
+  <link rel="stylesheet" href="styles.css?v=7.3" />
   <script src="https://unpkg.com/lucide@1.98.0/dist/umd/lucide.js"></script>
 
   <style>
@@ -81,7 +81,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="mobile.css?v=7.2" />
+  <link rel="stylesheet" href="mobile.css?v=7.3" />
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 </head>
@@ -144,91 +144,75 @@
         <div class="p-3 rounded-3 h-100 d-flex flex-column" style="background:#ffffff; border:1.5px solid var(--border); box-shadow:var(--shadow-sm); border-radius:var(--radius-md);">
           <h2 class="h6 mb-2 fw-bold fs-5 d-flex align-items-center gap-1">
             <i data-lucide="trophy" class="lucide text-warning"></i>
-            <span>Registrar Ganhador</span>
+            <span>Conferir Cartela</span>
           </h2>
           
-          <form id="form">
-            <div class="mb-2">
-              <label class="form-label small fw-bold text-muted mb-1">Nome do Jogador:</label>
-              <input type="text" id="name" class="form-control form-control-sm" placeholder="Ex.: Ana Silva" required />
+          <form id="form" class="conf-form">
+            <!-- 1. Com o que a pessoa bateu (os botões espelham o select) -->
+            <div class="conf-step">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <h3 class="conf-step-title"><span>1</span> Bateu com o quê?</h3>
+                <button type="button" id="btn-open-category-modal" class="btn btn-sm btn-link p-0 text-decoration-none fw-bold" style="font-size:0.75rem;" title="Mudar nomes das vitórias para todas as rodadas">Nomes das Vitórias</button>
+              </div>
+              <div id="type-buttons" class="winner-types" role="group" aria-label="Prêmio que a pessoa bateu"></div>
+              <select id="type" required hidden><option value="">Selecione a conquista da rodada...</option></select>
             </div>
 
-            <div class="mb-2">
-              <div class="d-flex align-items-center justify-content-between mb-1">
-                <label class="form-label small fw-bold text-muted mb-0">Tipo de Vitória:</label>
-                <button type="button" id="btn-open-category-modal" class="btn btn-sm btn-link p-0 text-decoration-none fw-bold d-inline-flex align-items-center gap-1" style="font-size:0.75rem;" title="Mudar nomes das vitórias para todas as rodadas">
-                  <i data-lucide="sliders" class="lucide-sm"></i> Nomes das Vitórias
+            <!-- 2. Foto ou números -->
+            <div class="conf-step">
+              <h3 class="conf-step-title"><span>2</span> Confira a cartela</h3>
+              <div class="conf-ways">
+                <label class="btn-min btn-min-primary conf-camera"><i data-lucide="camera" class="lucide-sm"></i> Tirar foto
+                  <input type="file" id="photo-camera" accept="image/*" capture="environment" class="visually-hidden">
+                </label>
+                <button type="button" id="btn-type-numbers" class="btn-min"><i data-lucide="keyboard" class="lucide-sm"></i> Digitar números</button>
+                <label class="btn-min"><i data-lucide="image" class="lucide-sm"></i> Foto da galeria
+                  <input type="file" id="photo-gallery" accept="image/*" class="visually-hidden">
+                </label>
+                <button type="button" id="btn-by-serial" class="btn-min" aria-expanded="false"><i data-lucide="hash" class="lucide-sm"></i> Nº da série</button>
+              </div>
+              <div id="photo-status" class="photo-status" role="status"></div>
+              <div id="card-editor" hidden>
+                <div id="card-verdict" class="card-verdict" role="status"></div>
+                <div id="card-grid" class="card-grid"></div>
+              </div>
+
+              <!-- Cartelas geradas pelo app: pelo número de série -->
+              <div id="panel-val-serial" hidden>
+                <div class="input-group mb-1">
+                  <input type="number" id="card-serial-input" class="form-control" placeholder="Nº da série, ex: 42" min="1" />
+                  <button id="btn-check-serial" type="button" class="btn btn-primary fw-bold px-3">Conferir</button>
+                </div>
+                <div class="small text-muted">Só para cartelas geradas pelo app. <a href="cartelas.html" class="fw-bold">Lotes de cartelas</a></div>
+              </div>
+              <div id="board-result" class="rounded small"></div>
+            </div>
+
+            <!-- 3. Registro -->
+            <div class="conf-step">
+              <h3 class="conf-step-title"><span>3</span> Valeu? Registre o ganhador</h3>
+              <input type="text" id="name" class="form-control" placeholder="Nome, ex.: Ana Silva" aria-label="Nome do ganhador" autocomplete="off" required />
+              <div class="conf-save">
+                <button class="btn btn-success fw-bold d-inline-flex align-items-center justify-content-center gap-1" type="submit">
+                  <i data-lucide="check-circle-2" class="lucide-sm"></i> Registrar ganhador
                 </button>
+                <button class="btn btn-outline-secondary" type="button" id="btn-clear">Limpar</button>
               </div>
-              <select id="type" class="form-select form-select-sm" required>
-                <option value="">Selecione a conquista da rodada...</option>
-              </select>
-            </div>
+              <div id="msg" class="mt-1"></div>
+              <button type="button" id="btn-tie-add" class="btn-min conf-tie-add"><i data-lucide="users" class="lucide-sm"></i> Mais de um bateu? Pedra maior</button>
 
-            <div class="d-flex gap-2 align-items-center mb-3">
-              <button class="btn btn-success btn-sm fw-bold px-3 py-1 lift d-inline-flex align-items-center gap-1" type="submit">
-                <i data-lucide="check-circle-2" class="lucide-sm"></i> Salvar Registro
-              </button>
-              <button class="btn btn-outline-secondary btn-sm lift" type="button" id="btn-clear">Limpar</button>
-            </div>
-
-            <hr class="my-2" />
-
-            <!-- Validador Inteligente de Cartela -->
-            <div class="d-flex align-items-center justify-content-between mb-1">
-              <h2 class="h6 mb-0 fw-bold fs-6 d-flex align-items-center gap-1">
-                <i data-lucide="search" class="lucide-sm text-primary"></i>
-                <span>Conferência de Cartela</span>
-              </h2>
-              <a href="cartelas.html" class="btn btn-sm btn-link p-0 text-decoration-none fw-bold d-inline-flex align-items-center gap-1" style="font-size:0.75rem;" title="Abrir Gerador e Impressor de Cartelas">
-                <i data-lucide="ticket" class="lucide-sm"></i> Lotes de Cartelas
-              </a>
-            </div>
-
-            <!-- Tabs de Conferência: Por Serial ou Manual -->
-            <div class="d-flex gap-1 mb-2">
-              <button type="button" class="btn btn-sm btn-primary py-0 px-2 fw-bold d-inline-flex align-items-center gap-1" id="tab-val-serial" style="font-size:0.78rem;">
-                <i data-lucide="hash" class="lucide-sm"></i> Por Série Oficial
-              </button>
-              <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-bold d-inline-flex align-items-center gap-1" id="tab-val-manual" style="font-size:0.78rem;">
-                <i data-lucide="keyboard" class="lucide-sm"></i> Digitar Números
-              </button>
-            </div>
-
-            <!-- Painel 1: Por Serial Oficial -->
-            <div id="panel-val-serial">
-              <div class="input-group input-group-sm mb-2">
-                <span class="input-group-text bg-light fw-bold text-muted">Série Nº</span>
-                <input type="number" id="card-serial-input" class="form-control" placeholder="Ex: 42 ou 105" min="1" />
-                <button id="btn-check-serial" type="button" class="btn btn-primary fw-bold px-3 lift d-inline-flex align-items-center gap-1">
-                  <i data-lucide="search" class="lucide-sm"></i> Conferir
-                </button>
+              <!-- Desempate: cada um tira uma pedra e a maior leva o prêmio -->
+              <div id="tie-box" class="tie-box" hidden>
+                <div class="tie-head"><b id="tie-title">Pedra maior</b><button type="button" id="btn-tie-cancel" class="btn-min">Cancelar</button></div>
+                <div class="small text-muted">Cada pessoa tira uma pedra. A maior leva o prêmio.</div>
+                <div id="tie-list" class="tie-list"></div>
+                <div class="tie-actions">
+                  <button type="button" id="btn-tie-person" class="btn-min">+ Pessoa</button>
+                  <button type="button" id="btn-tie-draw" class="btn-min btn-min-primary">Sortear as pedras</button>
+                </div>
+                <div id="tie-result" role="status"></div>
               </div>
             </div>
-
-            <!-- Painel 2: Manual (Números Avulsos) -->
-            <div id="panel-val-manual" style="display:none;">
-              <div class="mb-1">
-                <label class="form-label small fw-bold text-muted mb-0">Condição a testar:</label>
-                <select id="board-type" class="form-select form-select-sm">
-                  <option value="Terno">Terno (mínimo 3 acertos)</option>
-                  <option value="Quatro Cantos">Quatro Cantos (25 números ordenados)</option>
-                  <option value="Cinquina">Cinquina (mínimo 5 acertos)</option>
-                  <option value="Cartela Cheia">Cartela Cheia (todos sorteados)</option>
-                </select>
-              </div>
-              <div class="mb-2">
-                <label class="form-label small fw-bold text-muted mb-0">Números da cartela:</label>
-                <textarea id="board-input" class="form-control form-control-sm" rows="2" placeholder="Ex: 5, 12, 18, 34, 45, 52..."></textarea>
-              </div>
-              <button id="btn-validate-board" type="button" class="btn btn-primary btn-sm w-100 fw-bold lift mb-1 d-inline-flex align-items-center justify-content-center gap-1">
-                <i data-lucide="check-circle-2" class="lucide-sm"></i> Validar Números
-              </button>
-            </div>
-
-            <!-- Área de Resultado Visual da Cartela -->
-            <div id="board-result" class="rounded small"></div>
-            <div id="msg" class="mt-1"></div>
           </form>
         </div>
       </div>
@@ -413,12 +397,14 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/lucide@1.98.0/dist/umd/lucide.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <script src="supabase-config.js?v=7.2"></script>
-  <script src="operator-key.js?v=7.2"></script>
-  <script src="dialog.js?v=7.2"></script>
-  <script src="sync.js?v=7.2"></script>
-  <script src="premios.js?v=7.2"></script>
-  <script src="cartelas.js?v=7.2"></script>
+  <script src="supabase-config.js?v=7.3"></script>
+  <script src="operator-key.js?v=7.3"></script>
+  <script src="dialog.js?v=7.3"></script>
+  <script src="sync.js?v=7.3"></script>
+  <script src="premios.js?v=7.3"></script>
+  <script src="cartelas.js?v=7.3"></script>
+  <script src="leitor-cartela.js?v=7.3"></script>
+  <script src="conferencia.js?v=7.3"></script>
 
   <script>
     const DEFAULT_PRIZES = {
@@ -461,11 +447,26 @@
       return { 'Cartela Cheia': 'R$ 500,00' };
     }
 
+    const conference = window.BingoConference?.init({
+      getDrawn: () => { const st = LS.state(); return Array.isArray(st.drawn) ? st.drawn : []; },
+      getType: () => document.getElementById('type').value
+    });
+
+    const tieBreak = window.BingoConference?.initTieBreak({
+      getType: () => document.getElementById('type').value,
+      // Próxima pessoa a conferir: limpa a cartela e mantém o prêmio
+      onAdd: () => { typeChosen = true; showSerialPanel(false); conference?.reset(); },
+      onWinner: (name, type) => {
+        document.getElementById('type').value = type;
+        document.getElementById('name').value = name;
+        document.getElementById('form').requestSubmit();
+      }
+    });
+
     // ====== Atualização Dinâmica do Dropdown de Conquistas ======
     function updateVictorySelectOptions() {
       const prizes = getPrizes();
       const selectType = document.getElementById('type');
-      const boardType = document.getElementById('board-type');
       if (!selectType) return;
 
       const curVal = selectType.value;
@@ -482,15 +483,41 @@
         return `<option value="${esc(k)}">${esc(k)}${esc(pName)}</option>`;
       }).join('');
 
-      if (boardType) {
-        boardType.innerHTML = [...new Set(activeKeys.map(BingoPrizes.base))].map(k => {
-          return `<option value="${esc(k)}">${esc(k)}</option>`;
-        }).join('');
-      }
-
-      if (activeKeys.includes(curVal)) selectType.value = curVal;
-      else if (activeKeys.length > 0) selectType.value = activeKeys[0];
+      // Enquanto o operador não escolher, acompanha o próximo prêmio em disputa
+      if (typeChosen && activeKeys.includes(curVal)) selectType.value = curVal;
+      else selectType.value = firstOpen(activeKeys);
+      renderTypeButtons(activeKeys, prizes);
     }
+
+    let typeChosen = false;
+
+    // Sugere o primeiro prêmio que ainda não saiu, na ordem do jogo
+    function firstOpen(keys) {
+      const won = new Set(LS.loadRanking().map((r) => r.type));
+      const inOrder = keys.slice().reverse();
+      return inOrder.find((k) => !won.has(k)) || inOrder[inOrder.length - 1];
+    }
+
+    function renderTypeButtons(keys, prizes) {
+      const box = document.getElementById('type-buttons');
+      const won = new Map(LS.loadRanking().map((r) => [r.type, r.name || r.player]));
+      const current = document.getElementById('type').value;
+      box.innerHTML = keys.slice().reverse().map((k) => `
+        <button type="button" class="winner-type ${won.has(k) ? 'is-won' : ''}" data-type="${esc(k)}" aria-pressed="${k === current}">
+          <b>${esc(BingoPrizes.short(k))}</b><span>${won.has(k) ? `✓ Já saiu: ${esc(won.get(k))}` : esc(prizes[k] || '')}</span>
+        </button>`).join('');
+      conference?.update();
+    }
+
+    document.getElementById('type-buttons').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-type]');
+      if (!btn) return;
+      typeChosen = true;
+      document.getElementById('type').value = btn.dataset.type;
+      document.querySelectorAll('#type-buttons [data-type]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      conference?.update();
+      if (document.getElementById('btn-prefill-card')) document.getElementById('btn-check-serial').click();
+    });
 
     // ====== Áudio / Efeitos Sonoros ======
     let sfxCtx = null;
@@ -669,6 +696,7 @@
 
     // ====== Renderização dos Chips Sorteadas por Letra ======
     function renderDrawnChips() {
+      conference?.update();
       const st = LS.state();
       const drawn = Array.isArray(st.drawn) ? st.drawn.slice() : [];
       const last = st.last;
@@ -768,30 +796,28 @@
       msg.innerHTML = `<div class="alert alert-success py-1 mb-0 small d-flex align-items-center gap-1.5"><i data-lucide="check-circle" class="lucide-xs text-success"></i> <span>Ganhador registrado! Prêmio: <b>${esc(prizeWon)}</b> (já riscado no telão).</span></div>`;
       if (window.lucide) lucide.createIcons();
       e.target.reset();
+      tieBreak?.clear();
+      typeChosen = false;
+      showSerialPanel(false);
+      conference?.reset();
       updateRankingTable();
       setTimeout(() => { if (msg) msg.innerHTML = ''; }, 4000);
     });
 
-    // ====== Alternância de Abas de Validação (Serial vs Manual) ======
-    const tabValSerial = document.getElementById('tab-val-serial');
-    const tabValManual = document.getElementById('tab-val-manual');
-    const panelValSerial = document.getElementById('panel-val-serial');
-    const panelValManual = document.getElementById('panel-val-manual');
-
-    tabValSerial?.addEventListener('click', () => {
-      tabValSerial.className = 'btn btn-sm btn-primary py-0 px-2 fw-bold';
-      tabValManual.className = 'btn btn-sm btn-outline-secondary py-0 px-2 fw-bold';
-      panelValSerial.style.display = '';
-      panelValManual.style.display = 'none';
+    // ====== Conferência pelo número de série ======
+    function showSerialPanel(show) {
+      document.getElementById('panel-val-serial').hidden = !show;
+      document.getElementById('btn-by-serial').setAttribute('aria-expanded', String(show));
       document.getElementById('board-result').innerHTML = '';
+      if (show) conference?.reset();
+    }
+    document.getElementById('btn-by-serial').addEventListener('click', () => {
+      const show = document.getElementById('panel-val-serial').hidden;
+      showSerialPanel(show);
+      if (show) document.getElementById('card-serial-input').focus();
     });
-
-    tabValManual?.addEventListener('click', () => {
-      tabValManual.className = 'btn btn-sm btn-primary py-0 px-2 fw-bold';
-      tabValSerial.className = 'btn btn-sm btn-outline-secondary py-0 px-2 fw-bold';
-      panelValManual.style.display = '';
-      panelValSerial.style.display = 'none';
-      document.getElementById('board-result').innerHTML = '';
+    ['btn-type-numbers', 'photo-camera', 'photo-gallery'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => showSerialPanel(false));
     });
 
     // ====== Validador Inteligente por Número de Série Oficial ======
@@ -854,6 +880,14 @@
         }
       }
 
+      // Resposta direta para o prêmio escolhido no passo 1
+      const claimKey = document.getElementById('type').value;
+      const claim = BingoConference.check(card.grid.flat().map((v) => (v === 'FREE' ? null : v)), drawn, BingoPrizes.base(claimKey));
+      const claimName = esc(BingoPrizes.short(claimKey));
+      const claimHtml = claim.ok && authOk
+        ? `<div class="card-verdict is-ok"><b>${claimName}: VALE!</b><span>Todos os números do prêmio já saíram.</span></div>`
+        : `<div class="card-verdict is-no"><b>${claimName}: ${claim.ok ? 'CONFIRA' : 'NÃO VALE'}</b><span>${claim.ok ? 'O código da cartela não confere.' : 'Falta sair: ' + claim.missing.join(', ') + '.'}</span></div>`;
+
       const prizes = getPrizes();
       const hasCheia = prizes['Cartela Cheia'] ? !!prizes['Cartela Cheia'].trim() : true;
       const hasCinquina = !!(prizes['Cinquina'] && prizes['Cinquina'].trim());
@@ -880,7 +914,7 @@
       if (hasCantos && ev.isQuatroCantos) otherBadges.push(`<span class="badge bg-primary d-inline-flex align-items-center gap-1" style="font-size:0.72rem;"><i data-lucide="check" class="lucide-sm"></i> ${esc(catCantos)}</span>`);
       if (hasTerno && ev.isTerno) otherBadges.push(`<span class="badge bg-warning text-dark d-inline-flex align-items-center gap-1" style="font-size:0.72rem;"><i data-lucide="check" class="lucide-sm"></i> ${esc(catTerno)}</span>`);
 
-      res.innerHTML = `
+      res.innerHTML = claimHtml + `
         <div class="card p-2 mt-2" style="background:#f8fafc; border:1.5px solid ${authOk ? '#cbd5e1' : '#dc2626'}; border-radius:10px;">
           ${authOk ? '' : `
             <div class="alert alert-danger py-1 px-2 mb-2 small fw-bold d-flex align-items-center gap-1">
@@ -937,18 +971,9 @@
 
       document.getElementById('btn-prefill-card')?.addEventListener('click', () => {
         const nameInput = document.getElementById('name');
-        const typeSelect = document.getElementById('type');
         if (nameInput) {
           nameInput.value = `Cartela #${card.formattedSerial}`;
           nameInput.focus();
-        }
-        if (typeSelect) {
-          const pick = (t) => { typeSelect.value = BingoPrizes.nextOpen(prizes, LS.loadRanking(), t); };
-          if (ev.isCartelaCheia && hasCheia) pick('Cartela Cheia');
-          else if (ev.isCinquina && hasCinquina) pick('Cinquina');
-          else if (ev.isQuatroCantos && hasCantos) pick('Quatro Cantos');
-          else if (ev.isTerno && hasTerno) pick('Terno');
-          else if (hasCheia) pick('Cartela Cheia');
         }
         BingoDialog.toast(`Dados da Cartela #${card.formattedSerial} inseridos no formulário!`, 'info');
       });
@@ -970,56 +995,14 @@
       }
     });
 
-    // ====== Validador de Cartelas Manual (Números Digitados) ======
-    document.getElementById('btn-validate-board')?.addEventListener('click', () => {
-      const st = LS.state();
-      const drawn = Array.isArray(st.drawn) ? st.drawn : [];
-      const type = document.getElementById('board-type').value;
-      const raw = (document.getElementById('board-input').value || '').replace(/[^0-9,\s]/g, '');
-      const nums = raw.split(/[\s,]+/).filter(Boolean).map(n => parseInt(n, 10)).filter(n => !isNaN(n));
-      const res = document.getElementById('board-result');
-
-      if (!nums.length) {
-        res.innerHTML = '<div class="p-1 rounded bg-warning text-dark small">Informe os números da cartela.</div>';
-        return;
-      }
-
-      const setDrawn = new Set(drawn);
-      let checkNums = nums;
-      let passed = false;
-
-      if (type === 'Cartela Cheia') {
-        passed = nums.every(n => setDrawn.has(n));
-      } else if (type === 'Cinquina') {
-        passed = nums.filter(n => setDrawn.has(n)).length >= 5;
-      } else if (type === 'Terno') {
-        passed = nums.filter(n => setDrawn.has(n)).length >= 3;
-      } else if (type === 'Quatro Cantos') {
-        if (nums.length !== 25) {
-          res.innerHTML = '<div class="p-1 rounded bg-warning text-dark small">Informe os 25 números da cartela.</div>';
-          return;
-        }
-        checkNums = [nums[0], nums[4], nums[20], nums[24]];
-        passed = checkNums.every(n => setDrawn.has(n));
-      }
-
-      const hit = checkNums.filter(n => setDrawn.has(n));
-      const miss = checkNums.filter(n => !setDrawn.has(n));
-
-      if (passed) {
-        res.innerHTML = `<div class="p-2 rounded bg-success text-white small d-flex align-items-center gap-1.5"><i data-lucide="check-circle" class="lucide-xs"></i> <span><b>VÁLIDA!</b> Atende a <b>${esc(type)}</b> (${hit.length} acertos).</span></div>`;
-      } else {
-        res.innerHTML = `<div class="p-2 rounded bg-danger text-white small d-flex align-items-center gap-1.5"><i data-lucide="x-circle" class="lucide-xs"></i> <span><b>Falta:</b> ${miss.join(', ')} (${hit.length} acertos).</span></div>`;
-      }
-      if (window.lucide) lucide.createIcons();
-    });
-
     document.getElementById('btn-clear')?.addEventListener('click', () => {
       document.getElementById('form').reset();
       document.getElementById('msg').innerHTML = '';
       document.getElementById('board-result').innerHTML = '';
-      document.getElementById('board-result').className = '';
-      if (document.getElementById('card-serial-input')) document.getElementById('card-serial-input').value = '';
+      typeChosen = false;
+      showSerialPanel(false);
+      conference?.reset();
+      updateVictorySelectOptions();
     });
 
     // ====== Modal de Personalização de Vitórias ======
@@ -1407,6 +1390,7 @@
         const sNum = parseInt(serialParam, 10);
         if (!isNaN(sNum) && sNum > 0) {
           const inp = document.getElementById('card-serial-input');
+          showSerialPanel(true);
           if (inp) inp.value = String(sNum);
           checkCardBySerial(sNum);
         }
@@ -1419,6 +1403,6 @@
       startCheckPage();
     }
   </script>
-  <script src="instalar.js?v=7.2"></script>
+  <script src="instalar.js?v=7.3"></script>
 </body>
 </html>

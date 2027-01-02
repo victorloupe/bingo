@@ -4,12 +4,13 @@
 // Arquivos do site: sempre a versão da rede; a cópia guardada só entra se a
 // rede falhar ou demorar. Assim uma atualização publicada aparece na hora.
 // Supabase nunca passa por aqui: estado de sorteio em cache seria perigoso.
-const CACHE = 'bingo75-v6';
+const CACHE = 'bingo75-v7';
 const NETWORK_TIMEOUT = 4000;
 
 const PAGES = ['menu', 'painel', 'projetor', 'check', 'cartelas'].map((p) => `/${p}.html`);
 const ASSETS = [
   'styles.css', 'mobile.css', 'supabase-config.js', 'dialog.js', 'sync.js', 'premios.js', 'cartelas.js', 'pdf-export.js',
+  'leitor-cartela.js', 'leitor-cartela.bin', 'conferencia.js',
   'painel.js', 'projetor.js', 'tela-ativa.js', 'instalar.js', 'favicon.svg', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png'
 ].map((f) => '/' + f);
